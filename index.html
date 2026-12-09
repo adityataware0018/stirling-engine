@@ -1,0 +1,3132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Prototype: Candle-Heated Hybrid Stirling Engine & TEC Electricity Generator</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & DARK INDUSTRIAL ENGINEERING LAB THEME (100% Offline)
+       ========================================================================= */
+    :root {
+      --bg-base: #0b1120;
+      --bg-card: #131c31;
+      --bg-card-elevated: #18233c;
+      --bg-input: #0e1628;
+      --border-subtle: #24324d;
+      --border-active: #38bdf8;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-orange: #f97316;
+      --accent-red: #ef4444;
+      --accent-blue: #3b82f6;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'Cascadia Code', 'Fira Code', Consolas, 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.06), transparent 40%),
+        radial-gradient(circle at 88% 100%, rgba(16, 185, 129, 0.05), transparent 40%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================================
+       HEADER BAR
+       ========================================================================= */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: linear-gradient(180deg, #131c31 0%, #0f172a 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(34, 211, 238, 0.2));
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #f8fafc;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      margin-top: 1px;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      box-shadow: 0 0 8px var(--accent-amber);
+      animation: pulse-dot 1.4s infinite ease-in-out;
+    }
+
+    .status-dot.running {
+      background: var(--accent-emerald);
+      box-shadow: 0 0 10px var(--accent-emerald);
+    }
+
+    .status-dot.paused {
+      background: var(--text-muted);
+      box-shadow: none;
+      animation: none;
+    }
+
+    .status-dot.cooling {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .speed-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 3px;
+    }
+
+    .speed-label {
+      font-size: 10px;
+      color: var(--text-secondary);
+      padding: 0 5px;
+      font-weight: 700;
+    }
+
+    .speed-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .speed-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .speed-btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      color: var(--accent-cyan);
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45);
+    }
+
+    .btn-ppt {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 12px rgba(37, 99, 235, 0.35);
+      transition: all 0.15s ease;
+    }
+
+    .btn-ppt:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .btn-export {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: var(--radius-md);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-export:hover {
+      background: rgba(16, 185, 129, 0.25);
+      color: #fff;
+    }
+
+    /* Toast notification (replaces alert) */
+    .toast-banner {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 90;
+      background: #0f172a;
+      border: 1px solid var(--accent-emerald);
+      color: #ecfdf5;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================================================
+       3-COLUMN RESPONSIVE DASHBOARD GRID
+       ========================================================================= */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 318px minmax(460px, 1fr) 348px;
+      gap: 13px;
+      padding: 13px 15px 18px;
+      max-width: 1820px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1280px) {
+      .dashboard-grid {
+        grid-template-columns: 300px 1fr;
+      }
+      .panel-right {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 13px;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+      .panel-right {
+        display: flex;
+        flex-direction: column;
+      }
+      .brand-title { font-size: 13px; }
+    }
+
+    /* =========================================================================
+       SHARED PANEL STYLES
+       ========================================================================= */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.55);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* =========================================================================
+       LEFT PANEL: TABS, CONTROLS, ESP32 CODE, WIRING
+       ========================================================================= */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-input);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 5px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card-elevated);
+      color: var(--accent-cyan);
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 11px;
+      padding: 13px;
+      flex: 1;
+      overflow-y: auto;
+      max-height: 820px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .candle-spec-card {
+      background: rgba(249, 115, 22, 0.09);
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+    }
+
+    .candle-spec-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fdba74;
+      margin-bottom: 4px;
+    }
+
+    .candle-spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #cbd5e1;
+    }
+
+    .control-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .control-value {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      background: rgba(34, 211, 238, 0.1);
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(34, 211, 238, 0.25);
+    }
+
+    .btn-heat-toggle {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: none;
+      font-size: 12.2px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-heat-toggle.on {
+      background: linear-gradient(135deg, #ea580c, #f59e0b);
+      color: #0b1120;
+      box-shadow: 0 4px 16px rgba(249, 115, 22, 0.35);
+    }
+
+    .btn-heat-toggle.off {
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      border: 1.5px solid var(--border-subtle);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid #0b1120;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid #0b1120;
+      cursor: pointer;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      color: var(--text-muted);
+    }
+
+    .toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .toggle-info-title { font-size: 12px; font-weight: 700; color: var(--text-primary); }
+    .toggle-info-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #24324d;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .switch-slider::before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #f8fafc;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    .switch input:checked + .switch-slider {
+      background-color: var(--accent-emerald);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+    }
+
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(20px);
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .mode-btn {
+      padding: 8px 6px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 10.6px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    .info-box {
+      background: rgba(34, 211, 238, 0.06);
+      border: 1px solid rgba(34, 211, 238, 0.2);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+      font-size: 10.8px;
+      color: var(--text-secondary);
+    }
+
+    .info-box strong { color: var(--accent-cyan); }
+
+    /* Code Tab */
+    .code-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .code-badge {
+      font-family: var(--font-mono);
+      font-size: 10.2px;
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .btn-copy {
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: rgba(34, 211, 238, 0.15);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      color: var(--accent-cyan);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .code-block {
+      background: #080d18;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 10.3px;
+      line-height: 1.48;
+      color: #cbd5e1;
+      overflow: auto;
+      max-height: 640px;
+      white-space: pre;
+    }
+
+    /* Wiring Table Tab */
+    .wiring-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .wiring-table th {
+      text-align: left;
+      padding: 7px 5px;
+      background: var(--bg-input);
+      color: var(--accent-cyan);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    .wiring-table td {
+      padding: 7px 5px;
+      border-bottom: 1px solid rgba(36, 50, 77, 0.55);
+      vertical-align: top;
+    }
+
+    .wiring-pin {
+      font-family: var(--font-mono);
+      font-size: 10.2px;
+      color: var(--accent-amber);
+      white-space: nowrap;
+    }
+
+    .wiring-note {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+      font-size: 10.8px;
+      color: #fcd34d;
+    }
+
+    /* =========================================================================
+       CENTER PANEL: INTERACTIVE PROTOTYPE CANVAS
+       ========================================================================= */
+    .canvas-stage {
+      position: relative;
+      flex: 1;
+      min-height: 560px;
+      background: radial-gradient(circle at 50% 42%, #131e36 0%, #090f1d 100%);
+      overflow: hidden;
+    }
+
+    #prototypeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .btn-lcd-page {
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      color: #93c5fd;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-lcd-page:hover {
+      background: rgba(59, 130, 246, 0.3);
+      color: #fff;
+    }
+
+    .canvas-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.95);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      border-radius: 10px;
+      padding: 9px 12px;
+      max-width: 245px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+
+    .canvas-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tooltip-title { font-size: 12px; font-weight: 800; color: var(--accent-cyan); margin-bottom: 3px; }
+    .tooltip-val { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--accent-emerald); margin-bottom: 4px; }
+    .tooltip-desc { font-size: 10.8px; color: var(--text-secondary); line-height: 1.35; }
+
+    /* =========================================================================
+       RIGHT PANEL: TELEMETRY, GAUGE, METRICS, 3 LIVE GRAPHS
+       ========================================================================= */
+    .panel-right {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .subcard {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+    }
+
+    .subcard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+
+    .subcard-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .chart-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-mini-png {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-mini-png:hover {
+      background: rgba(56, 189, 248, 0.28);
+      color: #fff;
+    }
+
+    .gauge-wrap {
+      width: 100%;
+      height: 132px;
+    }
+
+    #rpmGaugeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .metrics-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .metrics-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .metric-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 6px 5px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 9.2px;
+      color: var(--text-secondary);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .c-hot { color: #fb923c; }
+    .c-cold { color: #38bdf8; }
+    .c-delta { color: #facc15; }
+    .c-volt { color: #34d399; }
+    .c-curr { color: #22d3ee; }
+    .c-pwr { color: #fbbf24; }
+
+    .safety-row {
+      margin-top: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 10.8px;
+    }
+
+    .safety-badge {
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .safety-badge.safe {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .safety-badge.warn {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.6);
+    }
+
+    .led-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .led-badge.off { background: rgba(100, 116, 139, 0.18); color: var(--text-muted); border: 1px solid rgba(100, 116, 139, 0.35); }
+    .led-badge.low { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .led-badge.bright { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.5); }
+
+    .led-indicator-dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; }
+
+    .chart-box { width: 100%; height: 102px; position: relative; }
+    .chart-canvas { width: 100%; height: 100%; display: block; }
+
+    .legend-inline { display: flex; gap: 7px; font-size: 9.8px; font-family: var(--font-mono); }
+    .legend-item { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); }
+    .legend-swatch { width: 8px; height: 3px; border-radius: 2px; display: inline-block; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: #283858; border-radius: 999px; }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       TOP HEADER BAR
+       ======================================================================= -->
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2c1.5 2.5 4 4.8 4 8a4 4 0 1 1-8 0c0-3.2 2.5-5.5 4-8z"></path>
+          <path d="M9 18h6M10 22h4" stroke="#22d3ee"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Virtual Prototype: Candle-Heated Hybrid Stirling Engine &amp; TEC Electricity Generator</div>
+        <div class="brand-subtitle">Normal Wax Candle (70–80W) · Borosilicate Glass Tube · 6V DC Motor · TEC1-12706 · ESP32 + 16x2 I2C LCD</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="status-pill">
+        <span class="status-dot" id="headerStatusDot"></span>
+        <span id="headerStatusText">HEATING UP</span>
+      </div>
+
+      <div class="speed-group" role="group" aria-label="Demo Speed">
+        <span class="speed-label">SPEED</span>
+        <button class="speed-btn active" data-speed="1">1x</button>
+        <button class="speed-btn" data-speed="2">2x</button>
+        <button class="speed-btn" data-speed="4">4x</button>
+      </div>
+
+      <button class="btn-ppt" id="btnDownloadPPT" type="button">📊 Download PPT Graphs (PNG)</button>
+      <button class="btn-export" id="btnExportCSV" type="button">⬇ Export Data (CSV)</button>
+    </div>
+  </header>
+
+  <div class="toast-banner" id="toastBanner">Saved!</div>
+
+  <!-- =======================================================================
+       3-COLUMN DASHBOARD
+       ======================================================================= -->
+  <main class="dashboard-grid">
+
+    <!-- =====================================================================
+         COLUMN 1: LEFT PANEL (CONTROLS, ESP32 CODE, WIRING)
+         ===================================================================== -->
+    <section class="panel">
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="controls" role="tab">Controls</button>
+        <button class="tab-btn" data-tab="code" role="tab">ESP32 Code</button>
+        <button class="tab-btn" data-tab="wiring" role="tab">Wiring</button>
+      </div>
+
+      <!-- TAB 1: CONTROLS -->
+      <div class="tab-pane active" id="tab-controls">
+        <!-- Wax Candle Thermal Specs -->
+        <div class="candle-spec-card">
+          <div class="candle-spec-title">
+            <span>🕯️ Normal Paraffin Wax Candle</span>
+            <span style="font-family:var(--font-mono); font-size:10.5px; color:#fb923c;">70–80 W</span>
+          </div>
+          <div class="candle-spec-grid">
+            <span>Flame: 1000–1200°C</span>
+            <span>Blue Tip: ~1400°C</span>
+            <span>Tube: Borosilicate</span>
+            <span>Max T1: 210–220°C</span>
+          </div>
+        </div>
+
+        <button class="btn-heat-toggle on" id="btnHeatToggle" type="button">
+          <span id="heatToggleIcon">🕯️</span>
+          <span id="heatToggleLabel">WAX CANDLE: LIT (EXTINGUISH)</span>
+        </button>
+
+        <div class="control-section">
+          <div class="control-label-row">
+            <span>Candle Flame Intensity / Distance</span>
+            <span class="control-value" id="valIntensity">90%</span>
+          </div>
+          <input type="range" id="sliderIntensity" min="60" max="100" step="1" value="90" />
+          <div class="slider-ticks">
+            <span>60% (~155°C)</span>
+            <span>80% (~188°C)</span>
+            <span>100% (~220°C)</span>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="control-label-row">
+            <span>Electrical Load Resistance</span>
+            <span class="control-value" id="valLoad">20 Ω</span>
+          </div>
+          <input type="range" id="sliderLoad" min="5" max="50" step="1" value="20" />
+          <div class="slider-ticks">
+            <span>5 Ω Heavy</span>
+            <span>25 Ω Med</span>
+            <span>50 Ω Light</span>
+          </div>
+        </div>
+
+        <!-- Hybrid TEC1-12706 Boost Switch -->
+        <div class="toggle-card">
+          <div>
+            <div class="toggle-info-title">Hybrid TEC1-12706 Boost</div>
+            <div class="toggle-info-sub" id="tegSubLabel">ON · Seebeck ΔT adds extra V &amp; W</div>
+          </div>
+          <label class="switch" aria-label="Toggle Hybrid TEC1-12706 Boost">
+            <input type="checkbox" id="toggleTec" checked />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <!-- Thermocouple Mode Selector -->
+        <div class="control-section">
+          <div class="control-label-row">
+            <span>Thermocouple Mode (MAX6675)</span>
+          </div>
+          <div class="mode-grid">
+            <button class="mode-btn active" id="btnMode2x" type="button">2x MAX6675<br><span style="font-weight:500;opacity:0.8">T1 Hot &amp; T2 Cold</span></button>
+            <button class="mode-btn" id="btnMode1x" type="button">1x MAX6675<br><span style="font-weight:500;opacity:0.8">+ Ambient 28°C</span></button>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-secondary" id="btnPause" type="button">⏸ Pause</button>
+          <button class="btn-secondary" id="btnReset" type="button">↺ Reset</button>
+        </div>
+
+        <div class="info-box">
+          <strong>PPT Tip:</strong> Set Demo Speed to <strong>2x</strong> or <strong>4x</strong> until the engine reaches steady state (~1100 RPM), then click <strong>Download PPT Graphs (PNG)</strong> in the top bar for a crisp white-background PowerPoint slide image!
+        </div>
+      </div>
+
+      <!-- TAB 2: ESP32 ARDUINO C++ CODE -->
+      <div class="tab-pane" id="tab-code">
+        <div class="code-toolbar">
+          <span class="code-badge">ESP32 · MAX6675 + INA219 + 16x2 LCD</span>
+          <button class="btn-copy" id="btnCopyCode" type="button">📋 Copy Code</button>
+        </div>
+        <pre class="code-block" id="esp32CodeBlock">/*
+ * Candle-Heated Hybrid Stirling Engine &amp; TEC1-12706
+ * Board: ESP32 DevKit V1 (Arduino IDE)
+ * Display: Blue 16x2 I2C LCD (Addr 0x27)
+ * Sensors: MAX6675 (K-Type) + INA219 Voltage/Current
+ */
+
+#include &lt;Wire.h&gt;
+#include &lt;LiquidCrystal_I2C.h&gt;
+#include &lt;max6675.h&gt;
+#include &lt;Adafruit_INA219.h&gt;
+
+// Set false if using 1x MAX6675 + Fixed Ambient 28C
+#define USE_SECOND_MAX6675 true
+const float AMBIENT_COLD_C = 28.0;
+
+// SPI Pins for MAX6675
+const int PIN_SCK     = 18;
+const int PIN_SO      = 19;
+const int PIN_CS_HOT  = 5;   // MAX6675 #1 (Borosilicate Hot Tube)
+const int PIN_CS_COLD = 4;   // MAX6675 #2 (Cold Heatsink Side)
+
+// I2C Pins (Shared by 16x2 I2C LCD &amp; INA219)
+const int PIN_SDA     = 21;
+const int PIN_SCL     = 22;
+
+MAX6675 thermoHot(PIN_SCK, PIN_CS_HOT, PIN_SO);
+#if USE_SECOND_MAX6675
+MAX6675 thermoCold(PIN_SCK, PIN_CS_COLD, PIN_SO);
+#endif
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+Adafruit_INA219 ina219;
+
+bool showPage2 = false;
+unsigned long lastPageMs = 0;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(PIN_SDA, PIN_SCL);
+
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("CANDLE STIRLING ");
+  lcd.setCursor(0, 1);
+  lcd.print("+ TEC1-12706    ");
+
+  if (!ina219.begin()) {
+    Serial.println("ERROR: INA219 not found!");
+    lcd.setCursor(0, 1);
+    lcd.print("INA219 ERR!     ");
+    while (1) { delay(10); }
+  }
+  ina219.setCalibration_32V_1A();
+  delay(1200);
+  lcd.clear();
+}
+
+void loop() {
+  float t1Hot = thermoHot.readCelsius();
+  #if USE_SECOND_MAX6675
+    float t2Cold = thermoCold.readCelsius();
+  #else
+    float t2Cold = AMBIENT_COLD_C;
+  #endif
+  float deltaT = t1Hot - t2Cold;
+
+  float busV = ina219.getBusVoltage_V();
+  float curr_mA = ina219.getCurrent_mA();
+  if (curr_mA &lt; 0) curr_mA = 0;
+  float power_W = (busV * curr_mA) / 1000.0;
+
+  // Toggle 16x2 LCD Page every 3 seconds
+  if (millis() - lastPageMs &gt; 3000) {
+    showPage2 = !showPage2;
+    lastPageMs = millis();
+  }
+
+  char line1[17], line2[17];
+  if (!showPage2) {
+    snprintf(line1, 17, "T1:%3.0fC T2:%2.0fC  ", t1Hot, t2Cold);
+    snprintf(line2, 17, "V:%4.2fV I:%3.0fmA ", busV, curr_mA);
+  } else {
+    snprintf(line1, 17, "dT:%3.0fC  HYBRID ", deltaT);
+    snprintf(line2, 17, "PWR:%4.2fW LED:%s", power_W, (busV &gt;= 1.8) ? "ON" : "OF");
+  }
+  lcd.setCursor(0, 0); lcd.print(line1);
+  lcd.setCursor(0, 1); lcd.print(line2);
+
+  Serial.printf("T1:%.1f,T2:%.1f,dT:%.1f,V:%.2f,I:%.0f,P:%.2f\n",
+                t1Hot, t2Cold, deltaT, busV, curr_mA, power_W);
+  delay(500);
+}</pre>
+      </div>
+
+      <!-- TAB 3: WIRING -->
+      <div class="tab-pane" id="tab-wiring">
+        <table class="wiring-table">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Module Pin</th>
+              <th>ESP32 / Circuit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>16x2 I2C LCD</strong><br><span style="color:var(--text-secondary)">Addr 0x27</span></td>
+              <td class="wiring-pin">SDA, SCL<br>VCC, GND</td>
+              <td class="wiring-pin">GPIO 21, 22<br>VIN (5V), GND</td>
+            </tr>
+            <tr>
+              <td><strong>INA219 Sensor</strong><br><span style="color:var(--text-secondary)">V/I Monitor</span></td>
+              <td class="wiring-pin">SDA, SCL<br>VCC, GND<br>Vin+, Vin-</td>
+              <td class="wiring-pin">GPIO 21, 22<br>3.3V, GND<br>Diodes → Load</td>
+            </tr>
+            <tr>
+              <td><strong>MAX6675 #1</strong><br><span style="color:var(--text-secondary)">Hot Tube (T1)</span></td>
+              <td class="wiring-pin">SCK, SO, CS<br>VCC, GND</td>
+              <td class="wiring-pin">GPIO 18, 19, 5<br>3.3V, GND</td>
+            </tr>
+            <tr>
+              <td><strong>MAX6675 #2</strong><br><span style="color:var(--text-secondary)">Cold Side (Opt.)</span></td>
+              <td class="wiring-pin">SCK, SO, CS<br>VCC, GND</td>
+              <td class="wiring-pin">GPIO 18, 19, 4<br>3.3V, GND</td>
+            </tr>
+            <tr>
+              <td><strong>6V DC Motor</strong><br><span style="color:var(--text-secondary)">Generator</span></td>
+              <td class="wiring-pin">(+) Out<br>(-) Return</td>
+              <td class="wiring-pin">1N5819 → Vin+<br>Common GND</td>
+            </tr>
+            <tr>
+              <td><strong>TEC1-12706</strong><br><span style="color:var(--text-secondary)">+ Heatsink</span></td>
+              <td class="wiring-pin">(+) Red<br>(-) Black</td>
+              <td class="wiring-pin">1N5819 → Vin+<br>Common GND</td>
+            </tr>
+            <tr>
+              <td><strong>Green LED</strong><br><span style="color:var(--text-secondary)">Load Indicator</span></td>
+              <td class="wiring-pin">Anode (+)<br>Cathode (-)</td>
+              <td class="wiring-pin">220Ω → Vin-<br>Common GND</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="wiring-note">
+          <strong>Hardware Safety Notes:</strong><br>
+          1. Solder header pins &amp; green screw terminal on your <strong>INA219</strong> before powering.<br>
+          2. Connect <strong>1N5819 Schottky diodes</strong> on both 6V DC Motor &amp; TEC1-12706 outputs to stop reverse current.<br>
+          3. Mount an <strong>Aluminum Heatsink</strong> on the TEC1-12706 cold side and keep its hot side under <strong>120°C</strong>.
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         COLUMN 2: CENTER PANEL (INTERACTIVE ANIMATED PROTOTYPE WORKBENCH)
+         ===================================================================== -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span style="color:var(--accent-orange);">●</span>
+          LIVE CANDLE-HEATED STIRLING + TEC1-12706 DIGITAL TWIN
+        </div>
+        <button class="btn-lcd-page" id="btnLcdPage" type="button">LCD Page 1/2: T1/T2 &amp; V/I</button>
+      </div>
+      <div class="canvas-stage" id="canvasStage">
+        <canvas id="prototypeCanvas"></canvas>
+        <div class="canvas-tooltip" id="canvasTooltip">
+          <div class="tooltip-title" id="ttTitle">Component</div>
+          <div class="tooltip-val" id="ttVal">0.0</div>
+          <div class="tooltip-desc" id="ttDesc">Description</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         COLUMN 3: RIGHT PANEL (RPM GAUGE, TELEMETRY, 3 LIVE GRAPHS)
+         ===================================================================== -->
+    <aside class="panel-right">
+
+      <!-- RPM DIAL GAUGE -->
+      <div class="subcard">
+        <div class="subcard-header">
+          <span class="subcard-title">Flywheel Tachometer</span>
+          <span class="control-value" id="rpmStateBadge" style="font-size:10px;">WARMING</span>
+        </div>
+        <div class="gauge-wrap">
+          <canvas id="rpmGaugeCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- LIVE TELEMETRY CARDS -->
+      <div class="subcard">
+        <div class="subcard-header">
+          <span class="subcard-title">MAX6675, TEC1 &amp; INA219 Telemetry</span>
+          <span style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted);" id="simClock">t = 0.0s</span>
+        </div>
+
+        <div class="metrics-grid-3">
+          <div class="metric-box">
+            <div class="metric-label">T1 (Hot)</div>
+            <div class="metric-val c-hot" id="valT1">28.0°C</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label" id="lblT2">T2 (Cold)</div>
+            <div class="metric-val c-cold" id="valT2">28.0°C</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">ΔT Diff</div>
+            <div class="metric-val c-delta" id="valDT">0.0°C</div>
+          </div>
+        </div>
+
+        <div class="metrics-grid-2">
+          <div class="metric-box">
+            <div class="metric-label">6V DC Gen</div>
+            <div class="metric-val c-curr" id="valVGen">0.00 V</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">TEC1-12706</div>
+            <div class="metric-val c-pwr" id="valVTec">0.00 V</div>
+          </div>
+        </div>
+
+        <div class="metrics-grid-3" style="margin-top:6px;">
+          <div class="metric-box">
+            <div class="metric-label">Voltage</div>
+            <div class="metric-val c-volt" id="valV">0.00 V</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Current</div>
+            <div class="metric-val c-curr" id="valI">0 mA</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Power</div>
+            <div class="metric-val c-pwr" id="valP">0.00 W</div>
+          </div>
+        </div>
+
+        <!-- TEC1-12706 Thermal Safety Status -->
+        <div class="safety-row">
+          <span style="color:var(--text-secondary); font-weight:700;">TEC1 Hot: <strong id="valTecTemp" style="color:var(--text-primary); font-family:var(--font-mono);">28°C</strong></span>
+          <span class="safety-badge safe" id="tecSafetyBadge">SAFE (Max 120°C)</span>
+        </div>
+
+        <!-- Green Load LED Status -->
+        <div class="safety-row" style="margin-top:5px;">
+          <span style="color:var(--text-secondary); font-weight:700;">Green Load LED (220Ω)</span>
+          <span class="led-badge off" id="ledBadge">
+            <span class="led-indicator-dot" id="ledBadgeDot"></span>
+            <span id="ledBadgeText">OFF (&lt;1.8V)</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- CHART 1: TEMPERATURE VS TIME -->
+      <div class="subcard">
+        <div class="subcard-header">
+          <span class="subcard-title">Temperature vs Time (°C)</span>
+          <div class="chart-actions">
+            <div class="legend-inline">
+              <span class="legend-item"><span class="legend-swatch" style="background:#f97316;"></span>T1</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#22d3ee;"></span>T2</span>
+            </div>
+            <button class="btn-mini-png" data-chart="temp" title="Download this graph as white-background PNG">PNG</button>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="tempChartCanvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- CHART 2: ELECTRICAL POWER OUTPUT VS TIME -->
+      <div class="subcard">
+        <div class="subcard-header">
+          <span class="subcard-title">Electrical Power Output (W)</span>
+          <div class="chart-actions">
+            <div class="legend-inline">
+              <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span>Power</span>
+            </div>
+            <button class="btn-mini-png" data-chart="power" title="Download this graph as white-background PNG">PNG</button>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="powerChartCanvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- CHART 3: VOLTAGE & CURRENT VS TIME -->
+      <div class="subcard">
+        <div class="subcard-header">
+          <span class="subcard-title">Voltage (V) &amp; Current (mA)</span>
+          <div class="chart-actions">
+            <div class="legend-inline">
+              <span class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>V</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#22d3ee;"></span>mA</span>
+            </div>
+            <button class="btn-mini-png" data-chart="vi" title="Download this graph as white-background PNG">PNG</button>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="viChartCanvas" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    /* =========================================================================
+       CANDLE-HEATED HYBRID STIRLING ENGINE & TEC1-12706 — SIMULATION CORE
+       ========================================================================= */
+    (function () {
+      'use strict';
+
+      const T_AMBIENT = 28.0;
+      const DT_START = 45.0;
+      const DT_STOP  = 32.0;
+      const MAX_HISTORY = 240;
+      const SAMPLE_DT = 0.25;
+
+      const state = {
+        heatOn: true,
+        intensity: 90,          // 60..100 % (T1 equilibrium ~155°C to ~220°C)
+        loadR: 20,              // 5..50 Ohms
+        tecEnabled: true,
+        dualMax6675: true,      // true = 2x MAX6675, false = 1x MAX6675 + Ambient 28°C
+        lcdPage: 0,             // 0 = T1/T2 & V/I, 1 = RPM & Power
+        paused: false,
+        simSpeed: 1,
+
+        simTime: 0,
+        lastSampleTime: 0,
+
+        T1: T_AMBIENT,          // Borosilicate Hot Tube (°C)
+        T2: T_AMBIENT,          // Cold End / Heatsink (°C)
+        tecHotTemp: T_AMBIENT,  // TEC1-12706 Hot-Side (°C, safely 60-112°C)
+        deltaT: 0,
+
+        engineRunning: false,
+        rpm: 0,
+        crankAngle: 0,
+        beltOffset: 0,
+        electronPhase: 0,
+
+        vGen: 0,                // 6V DC Motor voltage (0..4.5V)
+        vTec: 0,                // TEC1-12706 Seebeck boost voltage
+        voltage: 0,             // Total INA219 bus voltage (V)
+        current_mA: 0,          // Total INA219 current (mA)
+        power_W: 0,             // Total electrical power (W)
+        ledBrightness: 0,
+
+        // Peak trackers for PPT KPI bar
+        peaks: {
+          maxT1: T_AMBIENT,
+          maxDT: 0,
+          maxRPM: 0,
+          maxV: 0,
+          maxI: 0,
+          maxP: 0
+        },
+
+        smokeTimer: 0,
+        smokeParticles: [],
+
+        history: {
+          t: [0],
+          t1: [T_AMBIENT],
+          t2: [T_AMBIENT],
+          v: [0],
+          i: [0],
+          p: [0]
+        }
+      };
+
+      const el = {
+        btnHeatToggle: document.getElementById('btnHeatToggle'),
+        heatToggleIcon: document.getElementById('heatToggleIcon'),
+        heatToggleLabel: document.getElementById('heatToggleLabel'),
+        sliderIntensity: document.getElementById('sliderIntensity'),
+        valIntensity: document.getElementById('valIntensity'),
+        sliderLoad: document.getElementById('sliderLoad'),
+        valLoad: document.getElementById('valLoad'),
+        toggleTec: document.getElementById('toggleTec'),
+        tegSubLabel: document.getElementById('tegSubLabel'),
+        btnMode2x: document.getElementById('btnMode2x'),
+        btnMode1x: document.getElementById('btnMode1x'),
+        btnPause: document.getElementById('btnPause'),
+        btnReset: document.getElementById('btnReset'),
+        btnCopyCode: document.getElementById('btnCopyCode'),
+        esp32CodeBlock: document.getElementById('esp32CodeBlock'),
+        btnDownloadPPT: document.getElementById('btnDownloadPPT'),
+        btnExportCSV: document.getElementById('btnExportCSV'),
+        btnLcdPage: document.getElementById('btnLcdPage'),
+        toastBanner: document.getElementById('toastBanner'),
+
+        headerStatusDot: document.getElementById('headerStatusDot'),
+        headerStatusText: document.getElementById('headerStatusText'),
+        rpmStateBadge: document.getElementById('rpmStateBadge'),
+        simClock: document.getElementById('simClock'),
+
+        valT1: document.getElementById('valT1'),
+        lblT2: document.getElementById('lblT2'),
+        valT2: document.getElementById('valT2'),
+        valDT: document.getElementById('valDT'),
+        valVGen: document.getElementById('valVGen'),
+        valVTec: document.getElementById('valVTec'),
+        valV: document.getElementById('valV'),
+        valI: document.getElementById('valI'),
+        valP: document.getElementById('valP'),
+        valTecTemp: document.getElementById('valTecTemp'),
+        tecSafetyBadge: document.getElementById('tecSafetyBadge'),
+        ledBadge: document.getElementById('ledBadge'),
+        ledBadgeDot: document.getElementById('ledBadgeDot'),
+        ledBadgeText: document.getElementById('ledBadgeText'),
+
+        protoCanvas: document.getElementById('prototypeCanvas'),
+        tooltip: document.getElementById('canvasTooltip'),
+        ttTitle: document.getElementById('ttTitle'),
+        ttVal: document.getElementById('ttVal'),
+        ttDesc: document.getElementById('ttDesc'),
+
+        rpmGaugeCanvas: document.getElementById('rpmGaugeCanvas'),
+        tempChartCanvas: document.getElementById('tempChartCanvas'),
+        powerChartCanvas: document.getElementById('powerChartCanvas'),
+        viChartCanvas: document.getElementById('viChartCanvas')
+      };
+
+      const ctxProto = el.protoCanvas.getContext('2d');
+      const ctxGauge = el.rpmGaugeCanvas.getContext('2d');
+      const ctxTemp  = el.tempChartCanvas.getContext('2d');
+      const ctxPower = el.powerChartCanvas.getContext('2d');
+      const ctxVI    = el.viChartCanvas.getContext('2d');
+
+      const VW = 930, VH = 650;
+      let protoTransform = { scale: 1, offsetX: 0, offsetY: 0 };
+      let hoveredHotspot = null;
+      let toastTimer = null;
+
+      function showToast(msg) {
+        el.toastBanner.textContent = msg;
+        el.toastBanner.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toastBanner.classList.remove('show'), 2600);
+      }
+
+      const hotspots = [
+        {
+          id: 'candle', x: 75, y: 268, w: 120, h: 135,
+          title: () => 'Normal Paraffin Wax Candle (70–80W)',
+          val: () => state.heatOn ? `LIT · Intensity ${state.intensity}% (~1000–1200°C Flame)` : 'EXTINGUISHED (Cooling)',
+          desc: 'Heats the Borosilicate glass hot tube up to 210–220°C (blue flame tip ~1400°C).'
+        },
+        {
+          id: 'hottube', x: 95, y: 155, w: 235, h: 90,
+          title: () => 'Borosilicate Glass Hot Tube (Pyrex)',
+          val: () => `Hot T1: ${state.T1.toFixed(1)} °C`,
+          desc: 'Thermal-shock-resistant glass cylinder housing the displacer piston; low thermal conductivity preserves ΔT.'
+        },
+        {
+          id: 'flywheel', x: 345, y: 80, w: 165, h: 175,
+          title: () => 'Stirling Engine Flywheel',
+          val: () => `${Math.round(state.rpm)} RPM`,
+          desc: 'Auto-starts at ΔT ≥ 45°C, reaches up to ~1150 RPM, and belt-drives the 6V DC Motor.'
+        },
+        {
+          id: 'dcgen', x: 545, y: 95, w: 155, h: 110,
+          title: () => '6V DC Motor (Generator)',
+          val: () => `Gen Output: ${state.vGen.toFixed(2)} V`,
+          desc: 'Belt-driven 6V DC motor acting as a generator (0V–4.5V depending on RPM and load).'
+        },
+        {
+          id: 'tec', x: 550, y: 225, w: 235, h: 120,
+          title: () => 'TEC1-12706 + Aluminum Heatsink',
+          val: () => state.tecEnabled ? `Boost: +${state.vTec.toFixed(2)} V · Hot: ${state.tecHotTemp.toFixed(0)}°C` : 'BYPASSED (OFF)',
+          desc: 'Secondary thermal-zone Seebeck generator safely regulated around 60–112°C (max safe limit 120°C).'
+        },
+        {
+          id: 'max1', x: 108, y: 455, w: 118, h: 72,
+          title: () => 'MAX6675 #1 (Hot K-Type)',
+          val: () => `T1 = ${state.T1.toFixed(1)} °C`,
+          desc: 'Reads Borosilicate hot tube temperature via ESP32 SPI (SCK:18, SO:19, CS:5).'
+        },
+        {
+          id: 'max2', x: 238, y: 455, w: 118, h: 72,
+          title: () => state.dualMax6675 ? 'MAX6675 #2 (Cold K-Type)' : 'Ambient Reference (1x Kit Mode)',
+          val: () => state.dualMax6675 ? `T2 = ${state.T2.toFixed(1)} °C` : `Ambient = ${T_AMBIENT.toFixed(1)} °C`,
+          desc: 'Measures cold heatsink side (2x mode) or uses fixed 28°C ambient reference (1x physical kit mode).'
+        },
+        {
+          id: 'esp32', x: 378, y: 440, w: 175, h: 125,
+          title: () => 'ESP32 DevKit Microcontroller',
+          val: () => 'SPI (18/19) · I2C (21/22)',
+          desc: 'Reads MAX6675 & INA219 sensors and drives the Blue 16x2 I2C LCD (0x27).'
+        },
+        {
+          id: 'ina219', x: 576, y: 408, w: 110, h: 78,
+          title: () => 'INA219 Voltage & Current Sensor',
+          val: () => `${state.voltage.toFixed(2)} V · ${Math.round(state.current_mA)} mA`,
+          desc: 'Measures combined DC Motor + TEC1-12706 output after 1N5819 Schottky diodes.'
+        },
+        {
+          id: 'lcd', x: 570, y: 504, w: 182, h: 98,
+          title: () => 'Blue 16x2 I2C LCD (0x27)',
+          val: () => state.lcdPage === 0
+            ? `Page 1: T1/T2 & V/I`
+            : `Page 2: ${Math.round(state.rpm)} RPM · ${state.power_W.toFixed(2)}W`,
+          desc: 'Click "LCD Page" button in header to switch between Page 1 (T1/T2 & V/I) and Page 2 (RPM & Power).'
+        },
+        {
+          id: 'led', x: 768, y: 422, w: 126, h: 145,
+          title: () => 'Green Output LED + 220Ω Resistor',
+          val: () => state.voltage >= 1.8 ? `GLOWING (${Math.round(state.ledBrightness * 100)}%)` : 'OFF (V < 1.8V)',
+          desc: 'Glows proportionally to generated electrical power on INA219 Vin-.'
+        }
+      ];
+
+      /* =======================================================================
+         CONTROLS & EVENT LISTENERS
+         ======================================================================= */
+      function initControls() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('tab-' + target).classList.add('active');
+          });
+        });
+
+        document.querySelectorAll('.speed-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.simSpeed = parseInt(btn.dataset.speed, 10) || 1;
+            document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+          });
+        });
+
+        el.btnHeatToggle.addEventListener('click', () => {
+          state.heatOn = !state.heatOn;
+          updateHeatToggleUI();
+          if (!state.heatOn) state.smokeTimer = 3.0;
+        });
+
+        el.sliderIntensity.addEventListener('input', (e) => {
+          state.intensity = parseInt(e.target.value, 10);
+          el.valIntensity.textContent = state.intensity + '%';
+        });
+
+        el.sliderLoad.addEventListener('input', (e) => {
+          state.loadR = parseInt(e.target.value, 10);
+          el.valLoad.textContent = state.loadR + ' Ω';
+        });
+
+        el.toggleTec.addEventListener('change', (e) => {
+          state.tecEnabled = e.target.checked;
+          el.tegSubLabel.textContent = state.tecEnabled
+            ? 'ON · Seebeck ΔT adds extra V & W'
+            : 'OFF · 6V DC Motor only';
+        });
+
+        el.btnMode2x.addEventListener('click', () => {
+          state.dualMax6675 = true;
+          el.btnMode2x.classList.add('active');
+          el.btnMode1x.classList.remove('active');
+          el.lblT2.textContent = 'T2 (Cold)';
+        });
+
+        el.btnMode1x.addEventListener('click', () => {
+          state.dualMax6675 = false;
+          el.btnMode1x.classList.add('active');
+          el.btnMode2x.classList.remove('active');
+          el.lblT2.textContent = 'T2 (Amb)';
+        });
+
+        el.btnLcdPage.addEventListener('click', () => {
+          state.lcdPage = state.lcdPage === 0 ? 1 : 0;
+          el.btnLcdPage.textContent = state.lcdPage === 0
+            ? 'LCD Page 1/2: T1/T2 & V/I'
+            : 'LCD Page 2/2: RPM & Power';
+        });
+
+        el.btnPause.addEventListener('click', () => {
+          state.paused = !state.paused;
+          el.btnPause.textContent = state.paused ? '▶ Resume' : '⏸ Pause';
+        });
+
+        el.btnReset.addEventListener('click', () => {
+          state.simTime = 0;
+          state.lastSampleTime = 0;
+          state.T1 = T_AMBIENT;
+          state.T2 = T_AMBIENT;
+          state.tecHotTemp = T_AMBIENT;
+          state.deltaT = 0;
+          state.engineRunning = false;
+          state.rpm = 0;
+          state.crankAngle = 0;
+          state.vGen = 0;
+          state.vTec = 0;
+          state.voltage = 0;
+          state.current_mA = 0;
+          state.power_W = 0;
+          state.ledBrightness = 0;
+          state.heatOn = true;
+          state.paused = false;
+          state.smokeParticles = [];
+          state.peaks = { maxT1: T_AMBIENT, maxDT: 0, maxRPM: 0, maxV: 0, maxI: 0, maxP: 0 };
+          state.history = { t: [0], t1: [T_AMBIENT], t2: [T_AMBIENT], v: [0], i: [0], p: [0] };
+          el.btnPause.textContent = '⏸ Pause';
+          updateHeatToggleUI();
+        });
+
+        el.btnCopyCode.addEventListener('click', () => {
+          const text = el.esp32CodeBlock.innerText;
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            el.btnCopyCode.textContent = '✓ Copied!';
+            showToast('ESP32 Arduino C++ Code copied to clipboard!');
+            setTimeout(() => { el.btnCopyCode.textContent = '📋 Copy Code'; }, 1800);
+          } catch (err) {
+            el.btnCopyCode.textContent = 'Select & Ctrl+C';
+          }
+        });
+
+        el.btnDownloadPPT.addEventListener('click', exportPPTGraphsPNG);
+        el.btnExportCSV.addEventListener('click', exportReadingsCSV);
+
+        document.querySelectorAll('.btn-mini-png').forEach(btn => {
+          btn.addEventListener('click', () => exportSingleChartPNG(btn.dataset.chart));
+        });
+
+        // Hover & Touch Tooltips
+        function handlePointer(clientX, clientY) {
+          const rect = el.protoCanvas.getBoundingClientRect();
+          const cx = clientX - rect.left;
+          const cy = clientY - rect.top;
+          const vx = (cx - protoTransform.offsetX) / protoTransform.scale;
+          const vy = (cy - protoTransform.offsetY) / protoTransform.scale;
+
+          let found = null;
+          for (const h of hotspots) {
+            if (vx >= h.x && vx <= h.x + h.w && vy >= h.y && vy <= h.y + h.h) {
+              found = h;
+              break;
+            }
+          }
+          hoveredHotspot = found;
+
+          if (found) {
+            el.ttTitle.textContent = found.title();
+            el.ttVal.textContent = found.val();
+            el.ttDesc.textContent = found.desc;
+            el.tooltip.classList.add('visible');
+
+            const stageW = rect.width, stageH = rect.height;
+            const ttW = el.tooltip.offsetWidth || 225;
+            const ttH = el.tooltip.offsetHeight || 85;
+            let left = cx + 14;
+            let top = cy - ttH - 12;
+            if (left + ttW > stageW - 10) left = cx - ttW - 14;
+            if (left < 10) left = 10;
+            if (top < 10) top = cy + 16;
+            if (top + ttH > stageH - 10) top = stageH - ttH - 10;
+            el.tooltip.style.left = left + 'px';
+            el.tooltip.style.top = top + 'px';
+          } else {
+            el.tooltip.classList.remove('visible');
+          }
+        }
+
+        el.protoCanvas.addEventListener('mousemove', e => handlePointer(e.clientX, e.clientY));
+        el.protoCanvas.addEventListener('mouseleave', () => {
+          hoveredHotspot = null;
+          el.tooltip.classList.remove('visible');
+        });
+        el.protoCanvas.addEventListener('touchstart', e => {
+          if (e.touches && e.touches.length > 0) {
+            handlePointer(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+      }
+
+      function updateHeatToggleUI() {
+        if (state.heatOn) {
+          el.btnHeatToggle.className = 'btn-heat-toggle on';
+          el.heatToggleIcon.textContent = '🕯️';
+          el.heatToggleLabel.textContent = 'WAX CANDLE: LIT (EXTINGUISH)';
+        } else {
+          el.btnHeatToggle.className = 'btn-heat-toggle off';
+          el.heatToggleIcon.textContent = '❄';
+          el.heatToggleLabel.textContent = 'WAX CANDLE: OFF (LIGHT CANDLE)';
+        }
+      }
+
+      /* =======================================================================
+         THERMAL, MECHANICAL & ELECTRICAL PHYSICS ENGINE (NORMAL WAX CANDLE)
+         ======================================================================= */
+      function stepPhysics(dtReal) {
+        if (state.paused) return;
+
+        const dt = Math.min(dtReal, 0.05) * state.simSpeed;
+        state.simTime += dt;
+
+        // 1. THERMAL DYNAMICS: Normal Wax Candle (70-80W) -> Borosilicate Tube
+        // Intensity 60% -> ~155°C, Intensity 100% -> ~220°C
+        if (state.heatOn) {
+          const frac = (state.intensity - 60) / 40.0; // 0..1
+          const T1_target = 155.0 + frac * 65.0;      // 155°C to 220°C
+          state.T1 += 0.092 * (T1_target - state.T1) * dt;
+
+          const T2_target = T_AMBIENT + (state.T1 - T_AMBIENT) * 0.14;
+          state.T2 += 0.06 * (T2_target - state.T2) * dt;
+        } else {
+          state.T1 += 0.065 * (T_AMBIENT - state.T1) * dt;
+          state.T2 += 0.055 * (T_AMBIENT - state.T2) * dt;
+        }
+
+        const effectiveT2 = state.dualMax6675 ? state.T2 : T_AMBIENT;
+        state.deltaT = Math.max(0, state.T1 - effectiveT2);
+
+        // TEC1-12706 secondary thermal zone: safely tracks 60°C–112°C (below 120°C max)
+        const tecTarget = T_AMBIENT + (state.T1 - T_AMBIENT) * 0.435;
+        state.tecHotTemp += 0.08 * (tecTarget - state.tecHotTemp) * dt;
+
+        // 2. STIRLING ENGINE RPM DYNAMICS (Auto-starts at ΔT >= 45°C, up to ~1150 RPM)
+        if (!state.engineRunning && state.deltaT >= DT_START) {
+          state.engineRunning = true;
+        } else if (state.engineRunning && state.deltaT < DT_STOP) {
+          state.engineRunning = false;
+        }
+
+        let targetRPM = 0;
+        if (state.engineRunning) {
+          const rpmUnloaded = 1480.0 * (1.0 - Math.exp(-(state.deltaT - 34.0) / 92.0));
+          const loadBrake = 1.0 / (1.0 + 2.8 / (state.loadR + 4.0));
+          targetRPM = Math.max(0, Math.min(1180, rpmUnloaded * loadBrake));
+        }
+
+        const inertiaRate = targetRPM > state.rpm ? 1.15 : 0.8;
+        state.rpm += (targetRPM - state.rpm) * inertiaRate * dt;
+        if (!state.engineRunning && state.rpm < 1.5) state.rpm = 0;
+
+        const omega = (state.rpm * 2.0 * Math.PI) / 60.0;
+        state.crankAngle = (state.crankAngle + omega * dtReal * Math.min(state.simSpeed, 2)) % (Math.PI * 2);
+        state.beltOffset = (state.beltOffset + (state.rpm / 60.0) * dtReal * 24) % 16;
+
+        // 3. HYBRID ELECTRICAL MODEL (6V DC Motor 0–4.5V + TEC1-12706 via 1N5819)
+        const vGenOC = Math.min(4.5, 0.00385 * state.rpm);
+        const rGen = 3.8;
+
+        const tecDelta = Math.max(0, state.tecHotTemp - state.T2);
+        const vTecOC = state.tecEnabled ? Math.min(2.1, 0.025 * tecDelta) : 0;
+        const rTec = 2.6;
+
+        const vGenEff = vGenOC > 0.22 ? (vGenOC - 0.22) : 0;
+        const vTecEff = (state.tecEnabled && vTecOC > 0.22) ? (vTecOC - 0.22) * 0.62 : 0;
+
+        state.vGen = vGenEff;
+        state.vTec = vTecEff;
+
+        const vCombinedOC = vGenEff + vTecEff;
+        if (vCombinedOC > 0.02) {
+          const rInt = (vGenEff > 0.05 ? rGen : 0.4) + (vTecEff > 0.05 ? rTec * 0.7 : 0);
+          const iAmp = vCombinedOC / (rInt + state.loadR);
+          const vBus = Math.min(5.6, iAmp * state.loadR);
+          const iFinalAmp = vBus / state.loadR;
+
+          state.voltage = vBus;
+          state.current_mA = iFinalAmp * 1000.0;
+          state.power_W = vBus * iFinalAmp;
+        } else {
+          state.voltage = 0;
+          state.current_mA = 0;
+          state.power_W = 0;
+        }
+
+        state.ledBrightness = state.voltage >= 1.8
+          ? Math.min(1.0, (state.voltage - 1.8) / 2.6)
+          : 0;
+
+        if (state.current_mA > 2) {
+          state.electronPhase = (state.electronPhase + (0.4 + state.current_mA / 110.0) * dtReal) % 1.0;
+        }
+
+        // Track Peaks for PPT KPI Bar
+        if (state.T1 > state.peaks.maxT1) state.peaks.maxT1 = state.T1;
+        if (state.deltaT > state.peaks.maxDT) state.peaks.maxDT = state.deltaT;
+        if (state.rpm > state.peaks.maxRPM) state.peaks.maxRPM = state.rpm;
+        if (state.voltage > state.peaks.maxV) state.peaks.maxV = state.voltage;
+        if (state.current_mA > state.peaks.maxI) state.peaks.maxI = state.current_mA;
+        if (state.power_W > state.peaks.maxP) state.peaks.maxP = state.power_W;
+
+        // Smoke particles when candle extinguished
+        if (!state.heatOn && state.smokeTimer > 0) {
+          state.smokeTimer = Math.max(0, state.smokeTimer - dtReal);
+          if (Math.random() < 0.35) {
+            state.smokeParticles.push({
+              x: 135 + (Math.random() - 0.5) * 10,
+              y: 288,
+              vx: (Math.random() - 0.5) * 8,
+              vy: -18 - Math.random() * 14,
+              r: 4 + Math.random() * 4,
+              alpha: 0.45
+            });
+          }
+        }
+        for (let i = state.smokeParticles.length - 1; i >= 0; i--) {
+          const p = state.smokeParticles[i];
+          p.x += p.vx * dtReal + Math.sin(state.simTime * 3 + i) * 0.25;
+          p.y += p.vy * dtReal;
+          p.r += 5.5 * dtReal;
+          p.alpha -= 0.18 * dtReal;
+          if (p.alpha <= 0) state.smokeParticles.splice(i, 1);
+        }
+
+        // 4. SAMPLE HISTORY
+        if (state.simTime - state.lastSampleTime >= SAMPLE_DT) {
+          state.lastSampleTime = state.simTime;
+          const h = state.history;
+          h.t.push(state.simTime);
+          h.t1.push(state.T1);
+          h.t2.push(effectiveT2);
+          h.v.push(state.voltage);
+          h.i.push(state.current_mA);
+          h.p.push(state.power_W);
+          if (h.t.length > MAX_HISTORY) {
+            h.t.shift(); h.t1.shift(); h.t2.shift(); h.v.shift(); h.i.shift(); h.p.shift();
+          }
+        }
+      }
+
+      /* =======================================================================
+         UPDATE DOM TELEMETRY
+         ======================================================================= */
+      function updateTelemetryDOM() {
+        const displayT2 = state.dualMax6675 ? state.T2 : T_AMBIENT;
+        el.simClock.textContent = `t = ${state.simTime.toFixed(1)}s`;
+        el.valT1.textContent = `${state.T1.toFixed(1)}°C`;
+        el.valT2.textContent = `${displayT2.toFixed(1)}°C`;
+        el.valDT.textContent = `${state.deltaT.toFixed(1)}°C`;
+
+        el.valVGen.textContent = `${state.vGen.toFixed(2)} V`;
+        el.valVTec.textContent = state.tecEnabled ? `+${state.vTec.toFixed(2)} V` : 'OFF';
+        el.valV.textContent = `${state.voltage.toFixed(2)} V`;
+        el.valI.textContent = `${Math.round(state.current_mA)} mA`;
+        el.valP.textContent = `${state.power_W.toFixed(2)} W`;
+
+        el.valTecTemp.textContent = `${state.tecHotTemp.toFixed(0)}°C`;
+        if (state.tecHotTemp > 120.0) {
+          el.tecSafetyBadge.className = 'safety-badge warn';
+          el.tecSafetyBadge.textContent = '⚠ OVER 120°C';
+        } else {
+          el.tecSafetyBadge.className = 'safety-badge safe';
+          el.tecSafetyBadge.textContent = 'SAFE (Max 120°C)';
+        }
+
+        if (state.voltage < 1.8) {
+          el.ledBadge.className = 'led-badge off';
+          el.ledBadgeDot.style.background = '#475569';
+          el.ledBadgeDot.style.boxShadow = 'none';
+          el.ledBadgeText.textContent = 'OFF (<1.8V)';
+        } else if (state.voltage < 2.9) {
+          el.ledBadge.className = 'led-badge low';
+          el.ledBadgeDot.style.background = '#fbbf24';
+          el.ledBadgeDot.style.boxShadow = '0 0 8px #fbbf24';
+          el.ledBadgeText.textContent = 'LOW GLOW';
+        } else {
+          el.ledBadge.className = 'led-badge bright';
+          el.ledBadgeDot.style.background = '#34d399';
+          el.ledBadgeDot.style.boxShadow = '0 0 10px #34d399';
+          el.ledBadgeText.textContent = 'ACTIVE - BRIGHT';
+        }
+
+        if (state.paused) {
+          el.headerStatusDot.className = 'status-dot paused';
+          el.headerStatusText.textContent = 'PAUSED';
+          el.rpmStateBadge.textContent = 'PAUSED';
+        } else if (state.engineRunning) {
+          el.headerStatusDot.className = 'status-dot running';
+          el.headerStatusText.textContent = state.heatOn ? 'RUNNING · GENERATING' : 'COASTING · COOLING';
+          el.rpmStateBadge.textContent = state.heatOn ? 'ACTIVE' : 'COOLING';
+        } else if (state.heatOn) {
+          el.headerStatusDot.className = 'status-dot';
+          el.headerStatusText.textContent = `HEATING (ΔT ${state.deltaT.toFixed(0)}/45°C)`;
+          el.rpmStateBadge.textContent = 'WARMING';
+        } else if (state.T1 > T_AMBIENT + 2) {
+          el.headerStatusDot.className = 'status-dot cooling';
+          el.headerStatusText.textContent = 'COOLING DOWN';
+          el.rpmStateBadge.textContent = 'COOLING';
+        } else {
+          el.headerStatusDot.className = 'status-dot paused';
+          el.headerStatusText.textContent = 'STANDBY';
+          el.rpmStateBadge.textContent = 'IDLE';
+        }
+
+        if (hoveredHotspot) {
+          el.ttTitle.textContent = hoveredHotspot.title();
+          el.ttVal.textContent = hoveredHotspot.val();
+        }
+      }
+
+      /* =======================================================================
+         PPT-READY 1920x1080 WHITE-BACKGROUND PNG EXPORT & CSV EXPORT
+         ======================================================================= */
+      function drawPublicationChart(ctx, x, y, w, h, cfg) {
+        // Card container
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, x, y, w, h, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Title
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 22px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(cfg.title, x + 22, y + 18);
+
+        // Legend (top right)
+        let lx = x + w - 22;
+        ctx.font = '700 16px "Segoe UI", Arial, sans-serif';
+        ctx.textBaseline = 'middle';
+        for (let i = cfg.series.length - 1; i >= 0; i--) {
+          const s = cfg.series[i];
+          const tw = ctx.measureText(s.label).width;
+          lx -= tw;
+          ctx.fillStyle = '#1e293b';
+          ctx.textAlign = 'left';
+          ctx.fillText(s.label, lx, y + 30);
+          lx -= 28;
+          ctx.fillStyle = s.color;
+          ctx.fillRect(lx, y + 26, 20, 6);
+          lx -= 20;
+        }
+
+        const padL = 74, padR = cfg.yMaxRight ? 74 : 28, padT = 62, padB = 52;
+        const px = x + padL, py = y + padT, pw = w - padL - padR, ph = h - padT - padB;
+
+        // Plot background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(px, py, pw, ph);
+
+        // Horizontal gridlines & Y labels
+        const ySteps = 5;
+        ctx.font = '600 14px Consolas, monospace';
+        for (let i = 0; i <= ySteps; i++) {
+          const gy = py + (ph / ySteps) * i;
+          ctx.strokeStyle = i === ySteps ? '#334155' : '#e2e8f0';
+          ctx.lineWidth = i === ySteps ? 2 : 1.2;
+          ctx.beginPath(); ctx.moveTo(px, gy); ctx.lineTo(px + pw, gy); ctx.stroke();
+
+          const valL = cfg.yMaxLeft * (1 - i / ySteps);
+          ctx.fillStyle = '#334155';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(valL.toFixed(cfg.yMaxLeft >= 50 ? 0 : 1), px - 10, gy);
+
+          if (cfg.yMaxRight) {
+            const valR = cfg.yMaxRight * (1 - i / ySteps);
+            ctx.fillStyle = '#0284c7';
+            ctx.textAlign = 'left';
+            ctx.fillText(valR.toFixed(0), px + pw + 10, gy);
+          }
+        }
+
+        // Vertical axis
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.stroke();
+
+        // X-axis labels (Time in seconds)
+        const tArr = state.history.t;
+        const tMin = tArr[0] || 0;
+        const tMax = Math.max(tMin + 10, tArr[tArr.length - 1] || 10);
+        const xSteps = 5;
+        ctx.fillStyle = '#334155';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let i = 0; i <= xSteps; i++) {
+          const gx = px + (pw / xSteps) * i;
+          const tv = tMin + ((tMax - tMin) * i) / xSteps;
+          ctx.fillText(tv.toFixed(0) + 's', gx, py + ph + 8);
+        }
+
+        // Axis titles
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 14px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Time (seconds)', px + pw / 2, y + h - 22);
+
+        ctx.save();
+        ctx.translate(x + 20, py + ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(cfg.yLeftTitle, 0, 0);
+        ctx.restore();
+
+        if (cfg.yRightTitle) {
+          ctx.save();
+          ctx.translate(x + w - 18, py + ph / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = '#0284c7';
+          ctx.fillText(cfg.yRightTitle, 0, 0);
+          ctx.restore();
+        }
+
+        // Plot series
+        for (const s of cfg.series) {
+          const arr = s.data;
+          if (arr.length < 2) continue;
+          ctx.beginPath();
+          for (let i = 0; i < arr.length; i++) {
+            const sx = px + (i / Math.max(1, arr.length - 1)) * pw;
+            const sy = py + ph * (1 - Math.max(0, Math.min(1, arr[i] / s.yMax)));
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 3.5;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+
+          if (s.fill) {
+            ctx.lineTo(px + pw, py + ph);
+            ctx.lineTo(px, py + ph);
+            ctx.closePath();
+            ctx.fillStyle = s.fill;
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      function exportPPTGraphsPNG() {
+        const off = document.createElement('canvas');
+        off.width = 1920;
+        off.height = 1080;
+        const c = off.getContext('2d');
+
+        // Clean White Background
+        c.fillStyle = '#ffffff';
+        c.fillRect(0, 0, 1920, 1080);
+
+        // Top Header Band
+        c.fillStyle = '#0f172a';
+        c.fillRect(0, 0, 1920, 104);
+
+        c.fillStyle = '#ffffff';
+        c.font = '800 32px "Segoe UI", Arial, sans-serif';
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        c.fillText('Candle-Heated Hybrid Stirling Engine + TEC1-12706 Performance Graphs', 44, 42);
+
+        c.fillStyle = '#38bdf8';
+        c.font = '600 18px Consolas, monospace';
+        c.fillText('Heat Source: Normal Paraffin Wax Candle (70-80W)  |  Tube: Borosilicate Glass  |  Controller: ESP32 + INA219 + 16x2 I2C LCD', 44, 78);
+
+        // Summary KPI Bar
+        const kpis = [
+          { label: 'MAX HOT TUBE (T1)', val: `${state.peaks.maxT1.toFixed(1)} °C`, color: '#ea580c' },
+          { label: 'MAX TEMP DIFF (ΔT)', val: `${state.peaks.maxDT.toFixed(1)} °C`, color: '#d97706' },
+          { label: 'MAX FLYWHEEL RPM', val: `${Math.round(state.peaks.maxRPM)} RPM`, color: '#0284c7' },
+          { label: 'PEAK VOLTAGE', val: `${state.peaks.maxV.toFixed(2)} V`, color: '#059669' },
+          { label: 'PEAK CURRENT', val: `${Math.round(state.peaks.maxI)} mA`, color: '#0891b2' },
+          { label: 'PEAK POWER OUTPUT', val: `${state.peaks.maxP.toFixed(2)} W`, color: '#7c3aed' }
+        ];
+
+        const kpiW = (1920 - 88 - 5 * 18) / 6;
+        kpis.forEach((k, idx) => {
+          const kx = 44 + idx * (kpiW + 18);
+          const ky = 126;
+          drawRoundedRect(c, kx, ky, kpiW, 86, 12);
+          c.fillStyle = '#f8fafc';
+          c.fill();
+          c.strokeStyle = '#cbd5e1';
+          c.lineWidth = 2;
+          c.stroke();
+
+          c.fillStyle = '#475569';
+          c.font = '700 13px "Segoe UI", Arial, sans-serif';
+          c.textAlign = 'center';
+          c.fillText(k.label, kx + kpiW / 2, ky + 26);
+
+          c.fillStyle = k.color;
+          c.font = '800 28px Consolas, monospace';
+          c.fillText(k.val, kx + kpiW / 2, ky + 60);
+        });
+
+        // 3 Publication-Grade Charts (Top-Left, Top-Right, Bottom-Full)
+        drawPublicationChart(c, 44, 236, 904, 390, {
+          title: '1. Temperature vs Time (°C) — Borosilicate Hot Tube & Cold End',
+          yLeftTitle: 'Temperature (°C)',
+          yMaxLeft: 250,
+          series: [
+            { label: 'T1 Hot Tube (°C)', data: state.history.t1, color: '#ea580c', fill: 'rgba(234, 88, 12, 0.10)', yMax: 250 },
+            { label: 'T2 Cold End (°C)', data: state.history.t2, color: '#0284c7', fill: 'rgba(2, 132, 199, 0.08)', yMax: 250 }
+          ]
+        });
+
+        drawPublicationChart(c, 972, 236, 904, 390, {
+          title: '2. Electrical Power Output vs Time (W) — 6V DC Motor + TEC1-12706',
+          yLeftTitle: 'Power (Watts)',
+          yMaxLeft: 1.5,
+          series: [
+            { label: 'Total Power (W)', data: state.history.p, color: '#d97706', fill: 'rgba(217, 119, 6, 0.14)', yMax: 1.5 }
+          ]
+        });
+
+        drawPublicationChart(c, 44, 648, 1832, 390, {
+          title: '3. Hybrid Voltage (V) & Current (mA) vs Time — INA219 Telemetry',
+          yLeftTitle: 'Voltage (V)',
+          yRightTitle: 'Current (mA)',
+          yMaxLeft: 6.0,
+          yMaxRight: 400,
+          series: [
+            { label: 'Bus Voltage (V)', data: state.history.v, color: '#059669', fill: 'rgba(5, 150, 105, 0.10)', yMax: 6.0 },
+            { label: 'Load Current (mA)', data: state.history.i, color: '#0284c7', fill: 'rgba(2, 132, 199, 0.08)', yMax: 400 }
+          ]
+        });
+
+        // Footer
+        c.fillStyle = '#64748b';
+        c.font = '600 14px "Segoe UI", Arial, sans-serif';
+        c.textAlign = 'right';
+        c.fillText('Generated from Live Virtual Prototype · Ready for PowerPoint Presentation', 1876, 1060);
+
+        triggerDownload(off.toDataURL('image/png'), 'stirling-ppt-graphs.png');
+        showToast('Downloaded stirling-ppt-graphs.png (1920×1080 PPT Ready)!');
+      }
+
+      function exportSingleChartPNG(chartKey) {
+        const off = document.createElement('canvas');
+        off.width = 1280;
+        off.height = 720;
+        const c = off.getContext('2d');
+        c.fillStyle = '#ffffff';
+        c.fillRect(0, 0, 1280, 720);
+
+        if (chartKey === 'temp') {
+          drawPublicationChart(c, 30, 30, 1220, 660, {
+            title: 'Temperature vs Time (°C) — Borosilicate Hot Tube & Cold End (Wax Candle)',
+            yLeftTitle: 'Temperature (°C)',
+            yMaxLeft: 250,
+            series: [
+              { label: 'T1 Hot Tube (°C)', data: state.history.t1, color: '#ea580c', fill: 'rgba(234, 88, 12, 0.10)', yMax: 250 },
+              { label: 'T2 Cold End (°C)', data: state.history.t2, color: '#0284c7', fill: 'rgba(2, 132, 199, 0.08)', yMax: 250 }
+            ]
+          });
+          triggerDownload(off.toDataURL('image/png'), 'stirling-temperature-graph.png');
+        } else if (chartKey === 'power') {
+          drawPublicationChart(c, 30, 30, 1220, 660, {
+            title: 'Electrical Power Output vs Time (W) — 6V DC Motor + TEC1-12706',
+            yLeftTitle: 'Power (Watts)',
+            yMaxLeft: 1.5,
+            series: [
+              { label: 'Total Power (W)', data: state.history.p, color: '#d97706', fill: 'rgba(217, 119, 6, 0.14)', yMax: 1.5 }
+            ]
+          });
+          triggerDownload(off.toDataURL('image/png'), 'stirling-power-graph.png');
+        } else {
+          drawPublicationChart(c, 30, 30, 1220, 660, {
+            title: 'Hybrid Voltage (V) & Current (mA) vs Time — INA219 Sensor',
+            yLeftTitle: 'Voltage (V)',
+            yRightTitle: 'Current (mA)',
+            yMaxLeft: 6.0,
+            yMaxRight: 400,
+            series: [
+              { label: 'Voltage (V)', data: state.history.v, color: '#059669', fill: 'rgba(5, 150, 105, 0.10)', yMax: 6.0 },
+              { label: 'Current (mA)', data: state.history.i, color: '#0284c7', fill: 'rgba(2, 132, 199, 0.08)', yMax: 400 }
+            ]
+          });
+          triggerDownload(off.toDataURL('image/png'), 'stirling-voltage-current-graph.png');
+        }
+        showToast('Graph PNG downloaded for PPT!');
+      }
+
+      function exportReadingsCSV() {
+        const rows = ['Time_s,T1_Hot_C,T2_Cold_C,DeltaT_C,Voltage_V,Current_mA,Power_W'];
+        const h = state.history;
+        for (let k = 0; k < h.t.length; k++) {
+          const dtVal = Math.max(0, h.t1[k] - h.t2[k]);
+          rows.push([
+            h.t[k].toFixed(2),
+            h.t1[k].toFixed(2),
+            h.t2[k].toFixed(2),
+            dtVal.toFixed(2),
+            h.v[k].toFixed(3),
+            h.i[k].toFixed(1),
+            h.p[k].toFixed(3)
+          ].join(','));
+        }
+        const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, 'stirling-candle-readings.csv');
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported stirling-candle-readings.csv!');
+      }
+
+      function triggerDownload(href, filename) {
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      /* =======================================================================
+         CANVAS HELPERS
+         ======================================================================= */
+      function lerp(a, b, t) {
+        return a + (b - a) * Math.max(0, Math.min(1, t));
+      }
+
+      function getThermalColor(tempC) {
+        const t = Math.max(0, Math.min(1, (tempC - 28) / 195));
+        if (t < 0.4) {
+          const u = t / 0.4;
+          return `rgb(${Math.round(lerp(135, 215, u))}, ${Math.round(lerp(175, 165, u))}, ${Math.round(lerp(215, 100, u))})`;
+        } else if (t < 0.75) {
+          const u = (t - 0.4) / 0.35;
+          return `rgb(${Math.round(lerp(215, 249, u))}, ${Math.round(lerp(165, 115, u))}, ${Math.round(lerp(100, 32, u))})`;
+        } else {
+          const u = (t - 0.75) / 0.25;
+          return `rgb(${Math.round(lerp(249, 255, u))}, ${Math.round(lerp(115, 72, u))}, ${Math.round(lerp(32, 24, u))})`;
+        }
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawWire(ctx, points, color, width, currentStrength, phase) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        if (currentStrength > 0.02) {
+          let totalLen = 0;
+          const segs = [];
+          for (let i = 0; i < points.length - 1; i++) {
+            const dx = points[i + 1][0] - points[i][0];
+            const dy = points[i + 1][1] - points[i][1];
+            const len = Math.hypot(dx, dy);
+            segs.push({ x1: points[i][0], y1: points[i][1], dx, dy, len, start: totalLen });
+            totalLen += len;
+          }
+          const spacing = 36;
+          const offset = (phase * spacing) % spacing;
+          ctx.fillStyle = '#fef08a';
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 7;
+
+          for (let d = offset; d < totalLen; d += spacing) {
+            for (const s of segs) {
+              if (d >= s.start && d <= s.start + s.len && s.len > 0) {
+                const frac = (d - s.start) / s.len;
+                ctx.beginPath();
+                ctx.arc(s.x1 + s.dx * frac, s.y1 + s.dy * frac, 2.5 + currentStrength * 1.4, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+              }
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawCallout(ctx, text, x, y, align, color) {
+        ctx.save();
+        ctx.font = '700 10px Consolas, monospace';
+        const padX = 6;
+        const tw = ctx.measureText(text).width;
+        const bx = align === 'center' ? x - tw / 2 - padX : (align === 'right' ? x - tw - padX * 2 : x);
+        drawRoundedRect(ctx, bx, y - 9, tw + padX * 2, 18, 5);
+        ctx.fillStyle = 'rgba(11, 17, 32, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = color || 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = color || '#e2e8f0';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, bx + padX, y);
+        ctx.restore();
+      }
+
+      /* =======================================================================
+         CENTER PROTOTYPE CANVAS RENDERER
+         ======================================================================= */
+      function renderPrototype(nowMs) {
+        const dpr = window.devicePixelRatio || 1;
+        const cssW = el.protoCanvas.clientWidth;
+        const cssH = el.protoCanvas.clientHeight;
+        if (cssW === 0 || cssH === 0) return;
+
+        if (el.protoCanvas.width !== Math.floor(cssW * dpr) || el.protoCanvas.height !== Math.floor(cssH * dpr)) {
+          el.protoCanvas.width = Math.floor(cssW * dpr);
+          el.protoCanvas.height = Math.floor(cssH * dpr);
+        }
+
+        const ctx = ctxProto;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        const scale = Math.min((cssW - 14) / VW, (cssH - 14) / VH);
+        const offsetX = (cssW - VW * scale) / 2;
+        const offsetY = (cssH - VH * scale) / 2;
+        protoTransform = { scale, offsetX, offsetY };
+
+        ctx.translate(offsetX, offsetY);
+        ctx.scale(scale, scale);
+
+        const tSec = nowMs * 0.001;
+        const heatNorm = Math.max(0, Math.min(1, (state.T1 - T_AMBIENT) / 192));
+        const currNorm = Math.min(1, state.current_mA / 240);
+
+        // Blueprint grid
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx <= VW; gx += 40) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, VH); ctx.stroke();
+        }
+        for (let gy = 0; gy <= VH; gy += 40) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(VW, gy); ctx.stroke();
+        }
+
+        // Section divider
+        ctx.strokeStyle = 'rgba(36, 50, 77, 0.75)';
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(22, 386); ctx.lineTo(VW - 22, 386); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.font = '700 10px Consolas, monospace';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.textAlign = 'left';
+        ctx.fillText('THERMAL & MECHANICAL DECK: NORMAL WAX CANDLE · BOROSILICATE TUBE · 6V DC MOTOR · TEC1-12706', 26, 22);
+        ctx.fillText('ESP32 TELEMETRY, MAX6675, INA219 & BLUE 16x2 I2C LCD CIRCUIT', 26, 404);
+
+        // Aluminum Baseplate
+        const plateGrad = ctx.createLinearGradient(0, 342, 0, 372);
+        plateGrad.addColorStop(0, '#475569'); plateGrad.addColorStop(0.5, '#334155'); plateGrad.addColorStop(1, '#1e293b');
+        drawRoundedRect(ctx, 48, 344, 745, 24, 6);
+        ctx.fillStyle = plateGrad; ctx.fill();
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.2; ctx.stroke();
+
+        // Normal Wax Candle
+        drawWaxCandle(ctx, tSec);
+
+        // Engine stanchions
+        ctx.fillStyle = '#334155'; ctx.strokeStyle = '#64748b';
+        drawRoundedRect(ctx, 290, 225, 22, 120, 4); ctx.fill(); ctx.stroke();
+        drawRoundedRect(ctx, 412, 165, 26, 180, 5); ctx.fill(); ctx.stroke();
+
+        // Secondary Thermal Bridge to TEC1-12706
+        const bridgeGrad = ctx.createLinearGradient(280, 260, 580, 260);
+        bridgeGrad.addColorStop(0, getThermalColor(state.T1));
+        bridgeGrad.addColorStop(1, getThermalColor(state.tecHotTemp));
+        drawRoundedRect(ctx, 270, 255, 315, 16, 4);
+        ctx.fillStyle = bridgeGrad; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.stroke();
+
+        // Borosilicate Glass Hot Tube
+        const cylX = 104, cylY = 166, cylW = 210, cylH = 66;
+        if (heatNorm > 0.05) {
+          const radGlow = ctx.createRadialGradient(148, cylY + cylH / 2, 10, 148, cylY + cylH / 2, 92);
+          radGlow.addColorStop(0, `rgba(249, 115, 22, ${0.42 * heatNorm})`);
+          radGlow.addColorStop(0.6, `rgba(239, 68, 68, ${0.18 * heatNorm})`);
+          radGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = radGlow;
+          ctx.beginPath(); ctx.arc(148, cylY + cylH / 2, 92, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const tubeGrad = ctx.createLinearGradient(cylX, cylY, cylX + cylW, cylY);
+        tubeGrad.addColorStop(0, getThermalColor(state.T1));
+        tubeGrad.addColorStop(0.45, getThermalColor(T_AMBIENT + (state.T1 - T_AMBIENT) * 0.55));
+        tubeGrad.addColorStop(1, '#334155');
+        drawRoundedRect(ctx, cylX, cylY, cylW, cylH, 28);
+        ctx.fillStyle = tubeGrad; ctx.fill();
+
+        // Displacer Piston
+        const dispX = 152 + Math.cos(state.crankAngle + Math.PI / 2) * 28;
+        drawRoundedRect(ctx, dispX, cylY + 10, 74, cylH - 20, 8);
+        ctx.fillStyle = '#64748b'; ctx.fill();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.2; ctx.stroke();
+
+        // Glass wall & specular highlight
+        drawRoundedRect(ctx, cylX, cylY, cylW, cylH, 28);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.65)'; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        drawRoundedRect(ctx, cylX + 18, cylY + 6, cylW - 36, 9, 4); ctx.fill();
+
+        // Cooling Fins
+        for (let fi = 0; fi < 5; fi++) {
+          ctx.fillStyle = '#64748b';
+          drawRoundedRect(ctx, 266 + fi * 10, cylY - 8, 5, cylH + 16, 2); ctx.fill();
+        }
+
+        // Power Cylinder & Piston
+        const pCylX = 328, pCylY = 238, pCylW = 72, pCylH = 38;
+        drawRoundedRect(ctx, pCylX, pCylY, pCylW, pCylH, 6);
+        ctx.fillStyle = '#1e293b'; ctx.fill();
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6; ctx.stroke();
+
+        const pX = pCylX + 20 + Math.cos(state.crankAngle) * 18;
+        drawRoundedRect(ctx, pX, pCylY + 5, 24, pCylH - 10, 4);
+        ctx.fillStyle = '#f59e0b'; ctx.fill();
+
+        // Flywheel, Belt & 6V DC Motor
+        const fwX = 425, fwY = 165, fwR = 68;
+        const genX = 615, genY = 148, genPulleyR = 24;
+        drawDriveBelt(ctx, fwX, fwY, 34, genX - 38, genY, genPulleyR);
+
+        const pin1X = fwX + Math.cos(state.crankAngle + Math.PI / 2) * 28;
+        const pin1Y = fwY + Math.sin(state.crankAngle + Math.PI / 2) * 28;
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(dispX + 74, cylY + cylH / 2); ctx.lineTo(pin1X, pin1Y); ctx.stroke();
+
+        const pin2X = fwX + Math.cos(state.crankAngle) * 24;
+        const pin2Y = fwY + Math.sin(state.crankAngle) * 24;
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(pX + 24, pCylY + pCylH / 2); ctx.lineTo(pin2X, pin2Y); ctx.stroke();
+
+        // Spoked Flywheel
+        ctx.save();
+        ctx.translate(fwX, fwY);
+        ctx.rotate(state.crankAngle);
+        if (state.rpm > 350) {
+          ctx.beginPath(); ctx.arc(0, 0, fwR - 5, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(34, 211, 238, ${Math.min(0.25, (state.rpm - 350) / 3600)})`;
+          ctx.fill();
+        }
+        for (let s = 0; s < 6; s++) {
+          ctx.save(); ctx.rotate((s * Math.PI) / 3);
+          ctx.fillStyle = '#64748b';
+          drawRoundedRect(ctx, -5, -fwR + 8, 10, fwR - 14, 3); ctx.fill();
+          ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(0, 0, fwR, 0, Math.PI * 2);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 11; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, fwR + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fillStyle = '#334155'; ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(28, 0, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b'; ctx.fill();
+        ctx.restore();
+
+        drawDCGenerator(ctx, genX, genY, genPulleyR);
+        drawTECModule(ctx, 580, 238, heatNorm);
+
+        // Thermocouple probes
+        ctx.fillStyle = '#ef4444';
+        drawRoundedRect(ctx, 92, 192, 18, 12, 3); ctx.fill();
+        if (state.dualMax6675) {
+          ctx.fillStyle = '#0ea5e9';
+          drawRoundedRect(ctx, 738, 290, 18, 12, 3); ctx.fill();
+        }
+
+        // Signal & Power Wires
+        drawWire(ctx, [[92, 198], [52, 198], [52, 492], [112, 492]], '#f97316', 2.4, 0, 0);
+        if (state.dualMax6675) {
+          drawWire(ctx, [[756, 296], [802, 296], [802, 376], [295, 376], [295, 458]], '#38bdf8', 2.4, 0, 0);
+        }
+
+        drawWire(ctx, [[222, 482], [380, 482]], '#a855f7', 2, 0, 0);
+        drawWire(ctx, [[222, 500], [380, 500]], '#c084fc', 2, 0, 0);
+        if (state.dualMax6675) drawWire(ctx, [[352, 491], [380, 491]], '#818cf8', 2, 0, 0);
+
+        drawWire(ctx, [[550, 466], [580, 466]], '#22d3ee', 2.2, 0, 0);
+        drawWire(ctx, [[550, 482], [564, 482], [564, 548], [574, 548]], '#38bdf8', 2.2, 0, 0);
+
+        const genStr = state.vGen > 0.1 ? Math.min(1, state.vGen / 4.0) : 0;
+        const tecStr = (state.tecEnabled && state.vTec > 0.1) ? Math.min(1, state.vTec / 1.4) : 0;
+        drawWire(ctx, [[684, 152], [832, 152], [832, 396], [630, 396], [630, 412]], '#ef4444', 3.0, genStr, state.electronPhase);
+        drawWire(ctx, [[610, 310], [610, 396], [630, 396]], state.tecEnabled ? '#f59e0b' : '#475569', 2.8, tecStr, state.electronPhase);
+        drawWire(ctx, [[684, 444], [795, 444], [795, 475]], '#10b981', 3.2, currNorm, state.electronPhase);
+        drawWire(ctx, [[850, 520], [850, 622], [464, 622], [464, 562]], '#475569', 2.2, 0, 0);
+
+        drawRoundedRect(ctx, 682, 386, 86, 20, 5);
+        ctx.fillStyle = '#0f172a'; ctx.fill();
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.font = '700 9.5px Consolas, monospace';
+        ctx.fillStyle = '#fbbf24'; ctx.textAlign = 'center';
+        ctx.fillText('1N5819 OR-ING', 725, 399);
+
+        // Modules
+        drawMAX6675(ctx, 110, 460, 'MAX6675 #1', 'HOT T1', `${state.T1.toFixed(1)}°C`, '#f97316', true);
+        drawMAX6675(
+          ctx, 240, 460,
+          state.dualMax6675 ? 'MAX6675 #2' : 'AMBIENT REF',
+          state.dualMax6675 ? 'COLD T2' : '1x KIT MODE',
+          `${(state.dualMax6675 ? state.T2 : T_AMBIENT).toFixed(1)}°C`,
+          state.dualMax6675 ? '#38bdf8' : '#64748b',
+          state.dualMax6675
+        );
+        drawESP32Board(ctx, 380, 444, tSec);
+        drawINA219Module(ctx, 578, 412);
+        drawBlue16x2LCD(ctx, 572, 508);
+        drawBreadboardLED(ctx, 770, 426);
+
+        // Callouts
+        drawCallout(ctx, `BOROSILICATE TUBE · ${state.T1.toFixed(0)}°C`, 205, 146, 'center', '#fb923c');
+        drawCallout(ctx, `FLYWHEEL · ${Math.round(state.rpm)} RPM`, 425, 76, 'center', '#22d3ee');
+        drawCallout(ctx, '6V DC MOTOR (GEN)', 636, 98, 'center', '#38bdf8');
+        drawCallout(
+          ctx,
+          state.tecEnabled ? `TEC1-12706 (${state.tecHotTemp.toFixed(0)}°C SAFE)` : 'TEC1-12706 (BYPASSED)',
+          668, 224, 'center',
+          state.tecEnabled ? '#fbbf24' : '#64748b'
+        );
+
+        if (hoveredHotspot) {
+          ctx.save();
+          drawRoundedRect(ctx, hoveredHotspot.x, hoveredHotspot.y, hoveredHotspot.w, hoveredHotspot.h, 10);
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.06)';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      /* --- SUB-RENDERERS --- */
+      function drawWaxCandle(ctx, tSec) {
+        const cx = 135, baseTop = 344;
+        ctx.fillStyle = '#b45309';
+        drawRoundedRect(ctx, cx - 32, baseTop - 10, 64, 10, 4); ctx.fill();
+
+        const waxGrad = ctx.createLinearGradient(cx - 20, 0, cx + 20, 0);
+        waxGrad.addColorStop(0, '#cbd5e1'); waxGrad.addColorStop(0.4, '#f8fafc'); waxGrad.addColorStop(1, '#94a3b8');
+        drawRoundedRect(ctx, cx - 19, baseTop - 56, 38, 46, 5);
+        ctx.fillStyle = waxGrad; ctx.fill();
+
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(cx, baseTop - 56); ctx.lineTo(cx, baseTop - 65); ctx.stroke();
+
+        if (state.heatOn) {
+          const scaleH = 0.7 + 0.45 * ((state.intensity - 60) / 40);
+          const flicker = Math.sin(tSec * 19) * 2.2 + Math.cos(tSec * 31) * 1.5;
+          const flameH = 44 * scaleH + flicker * 0.7;
+          const flameW = 14 * (0.8 + 0.2 * scaleH);
+          const baseY = baseTop - 64;
+
+          const glow = ctx.createRadialGradient(cx, baseY - flameH * 0.45, 4, cx, baseY - flameH * 0.45, 58 * scaleH);
+          glow.addColorStop(0, 'rgba(251, 146, 60, 0.55)'); glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(cx, baseY - flameH * 0.45, 58 * scaleH, 0, Math.PI * 2); ctx.fill();
+
+          // Outer orange/yellow flame
+          ctx.beginPath();
+          ctx.moveTo(cx, baseY);
+          ctx.quadraticCurveTo(cx - flameW, baseY - flameH * 0.45, cx + flicker * 0.4, baseY - flameH);
+          ctx.quadraticCurveTo(cx + flameW, baseY - flameH * 0.45, cx, baseY);
+          ctx.fillStyle = '#f97316'; ctx.fill();
+
+          // Inner bright yellow zone (~1000-1200°C)
+          ctx.beginPath();
+          ctx.moveTo(cx, baseY - 2);
+          ctx.quadraticCurveTo(cx - flameW * 0.52, baseY - flameH * 0.35, cx + flicker * 0.2, baseY - flameH * 0.68);
+          ctx.quadraticCurveTo(cx + flameW * 0.52, baseY - flameH * 0.35, cx, baseY - 2);
+          ctx.fillStyle = '#fef08a'; ctx.fill();
+
+          // Blue base zone
+          ctx.beginPath();
+          ctx.arc(cx, baseY - 4, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.75)'; ctx.fill();
+        }
+
+        for (const p of state.smokeParticles) {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(203, 213, 225, ${Math.max(0, p.alpha)})`;
+          ctx.fill(); ctx.restore();
+        }
+      }
+
+      function drawDriveBelt(ctx, x1, y1, r1, x2, y2, r2) {
+        ctx.save();
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1 - r1); ctx.lineTo(x2, y2 - r2);
+        ctx.moveTo(x1, y1 + r1); ctx.lineTo(x2, y2 + r2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+        ctx.setLineDash([7, 9]);
+        ctx.lineDashOffset = -state.beltOffset;
+        ctx.beginPath(); ctx.moveTo(x1, y1 - r1); ctx.lineTo(x2, y2 - r2); ctx.stroke();
+        ctx.lineDashOffset = state.beltOffset;
+        ctx.beginPath(); ctx.moveTo(x1, y1 + r1); ctx.lineTo(x2, y2 + r2); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawDCGenerator(ctx, gx, gy, pulleyR) {
+        ctx.fillStyle = '#334155';
+        drawRoundedRect(ctx, gx + 10, gy + 34, 48, 162, 4); ctx.fill();
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.2; ctx.stroke();
+
+        const px = gx - 38;
+        ctx.save();
+        ctx.translate(px, gy);
+        ctx.rotate(state.crankAngle * 1.45);
+        ctx.beginPath(); ctx.arc(0, 0, pulleyR, 0, Math.PI * 2);
+        ctx.fillStyle = '#475569'; ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-pulleyR + 5, 0); ctx.lineTo(pulleyR - 5, 0); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -pulleyR + 5); ctx.lineTo(0, pulleyR - 5); ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(px + pulleyR - 4, gy - 5, 22, 10);
+
+        const mGrad = ctx.createLinearGradient(0, gy - 32, 0, gy + 32);
+        mGrad.addColorStop(0, '#94a3b8'); mGrad.addColorStop(0.35, '#cbd5e1'); mGrad.addColorStop(0.7, '#475569'); mGrad.addColorStop(1, '#1e293b');
+        drawRoundedRect(ctx, gx - 10, gy - 32, 86, 64, 10);
+        ctx.fillStyle = mGrad; ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.stroke();
+
+        drawRoundedRect(ctx, gx + 70, gy - 26, 14, 52, 5);
+        ctx.fillStyle = '#1e293b'; ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(gx + 84, gy + 4, 4, 0, Math.PI * 2); ctx.fill();
+
+        ctx.font = '800 10px Consolas, monospace';
+        ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+        ctx.fillText('6V DC', gx + 32, gy - 2);
+        ctx.fillText('MOTOR', gx + 32, gy + 11);
+      }
+
+      function drawTECModule(ctx, tx, ty, heatNorm) {
+        drawRoundedRect(ctx, tx, ty, 32, 74, 4);
+        ctx.fillStyle = getThermalColor(state.tecHotTemp); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.stroke();
+
+        drawRoundedRect(ctx, tx + 32, ty + 4, 26, 66, 3);
+        ctx.fillStyle = state.tecEnabled ? '#f8fafc' : '#64748b'; ctx.fill();
+        ctx.strokeStyle = state.tecEnabled ? '#f59e0b' : '#475569';
+        ctx.lineWidth = 2; ctx.stroke();
+
+        ctx.save();
+        ctx.translate(tx + 45, ty + 37);
+        ctx.rotate(-Math.PI / 2);
+        ctx.font = '800 8.2px Consolas, monospace';
+        ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+        ctx.fillText('TEC1-12706', 0, 3);
+        ctx.restore();
+
+        const hsX = tx + 58;
+        drawRoundedRect(ctx, hsX, ty - 4, 96, 82, 5);
+        ctx.fillStyle = '#1e293b'; ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.3; ctx.stroke();
+
+        for (let i = 0; i < 8; i++) {
+          const fy = ty + 2 + i * 9.5;
+          const finGrad = ctx.createLinearGradient(hsX + 4, 0, hsX + 92, 0);
+          finGrad.addColorStop(0, '#475569'); finGrad.addColorStop(1, '#38bdf8');
+          ctx.fillStyle = finGrad;
+          ctx.fillRect(hsX + 4, fy, 88, 4.5);
+        }
+
+        if (state.tecEnabled && heatNorm > 0.08) {
+          ctx.fillStyle = '#34d399';
+          ctx.font = '700 9.5px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Hot: ${state.tecHotTemp.toFixed(0)}°C (<120°C)`, tx + 78, ty + 94);
+        }
+      }
+
+      function drawMAX6675(ctx, x, y, title, sub, valStr, accent, active) {
+        ctx.save();
+        if (!active) ctx.globalAlpha = 0.52;
+        drawRoundedRect(ctx, x, y, 114, 68, 7);
+        ctx.fillStyle = '#102a4c'; ctx.fill();
+        ctx.strokeStyle = accent; ctx.lineWidth = 1.5; ctx.stroke();
+
+        drawRoundedRect(ctx, x + 4, y + 18, 16, 30, 3);
+        ctx.fillStyle = '#15803d'; ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 26, y + 22, 20, 22);
+
+        ctx.textAlign = 'left';
+        ctx.font = '800 9px Consolas, monospace';
+        ctx.fillStyle = '#f8fafc'; ctx.fillText(title, x + 24, y + 14);
+        ctx.fillStyle = accent;
+        ctx.font = '700 10.5px Consolas, monospace'; ctx.fillText(valStr, x + 50, y + 37);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 8.5px Consolas, monospace'; ctx.fillText(sub, x + 24, y + 58);
+        ctx.restore();
+      }
+
+      function drawESP32Board(ctx, x, y, tSec) {
+        drawRoundedRect(ctx, x, y, 168, 118, 8);
+        ctx.fillStyle = '#0f172a'; ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.8; ctx.stroke();
+
+        for (let i = 0; i < 14; i++) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath(); ctx.arc(x + 16 + i * 10.5, y + 9, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x + 16 + i * 10.5, y + 109, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        drawRoundedRect(ctx, x + 20, y + 24, 72, 70, 5);
+        ctx.fillStyle = '#94a3b8'; ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+        ctx.font = '800 9.5px Consolas, monospace'; ctx.fillText('ESP32', x + 56, y + 54);
+        ctx.font = '700 8px Consolas, monospace'; ctx.fillText('WROOM-32', x + 56, y + 67);
+
+        drawRoundedRect(ctx, x + 150, y + 46, 20, 26, 3);
+        ctx.fillStyle = '#94a3b8'; ctx.fill();
+
+        const blinkOn = !state.paused && (Math.floor(tSec * 2.5) % 2 === 0);
+        ctx.beginPath(); ctx.arc(x + 124, y + 36, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = blinkOn ? '#22d3ee' : '#1e3a5f';
+        if (blinkOn) { ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 10; }
+        ctx.fill(); ctx.shadowBlur = 0;
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#38bdf8'; ctx.font = '700 8.5px Consolas, monospace';
+        ctx.fillText('SPI:18,19', x + 100, y + 64);
+        ctx.fillText('I2C:21,22', x + 100, y + 78);
+        ctx.fillStyle = '#10b981'; ctx.fillText('LCD:0x27', x + 100, y + 92);
+      }
+
+      function drawINA219Module(ctx, x, y) {
+        drawRoundedRect(ctx, x, y, 106, 72, 7);
+        ctx.fillStyle = '#172554'; ctx.fill();
+        ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6; ctx.stroke();
+
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 42, y + 26, 26, 15);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '700 8px Consolas, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('R100', x + 55, y + 36);
+
+        drawRoundedRect(ctx, x + 76, y + 14, 24, 44, 3);
+        ctx.fillStyle = '#16a34a'; ctx.fill();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f8fafc'; ctx.font = '800 10px Consolas, monospace'; ctx.fillText('INA219', x + 10, y + 16);
+        ctx.fillStyle = '#34d399'; ctx.font = '700 9.5px Consolas, monospace'; ctx.fillText(`${state.voltage.toFixed(2)}V`, x + 10, y + 54);
+        ctx.fillStyle = '#22d3ee'; ctx.fillText(`${Math.round(state.current_mA)}mA`, x + 10, y + 65);
+      }
+
+      function drawBlue16x2LCD(ctx, x, y) {
+        drawRoundedRect(ctx, x, y, 180, 96, 7);
+        ctx.fillStyle = '#14532d'; ctx.fill();
+        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 1.5; ctx.stroke();
+
+        [[x + 7, y + 7], [x + 173, y + 7], [x + 7, y + 89], [x + 173, y + 89]].forEach(([hx, hy]) => {
+          ctx.beginPath(); ctx.arc(hx, hy, 3, 0, Math.PI * 2);
+          ctx.fillStyle = '#f59e0b'; ctx.fill();
+        });
+
+        drawRoundedRect(ctx, x + 12, y + 14, 156, 68, 4);
+        ctx.fillStyle = '#090d16'; ctx.fill();
+
+        const lcdGrad = ctx.createLinearGradient(x + 18, y + 20, x + 162, y + 76);
+        lcdGrad.addColorStop(0, '#1d4ed8'); lcdGrad.addColorStop(0.5, '#2563eb'); lcdGrad.addColorStop(1, '#1e40af');
+        drawRoundedRect(ctx, x + 18, y + 20, 144, 56, 3);
+        ctx.fillStyle = lcdGrad; ctx.fill();
+        ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 1; ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        for (let c = 0; c < 16; c++) {
+          ctx.fillRect(x + 22 + c * 8.5, y + 26, 7.2, 18);
+          ctx.fillRect(x + 22 + c * 8.5, y + 50, 7.2, 18);
+        }
+
+        const dispT2 = state.dualMax6675 ? state.T2 : T_AMBIENT;
+        let line1, line2;
+        if (state.lcdPage === 0) {
+          line1 = `T1:${String(Math.round(state.T1)).padStart(3,' ')}C T2:${String(Math.round(dispT2)).padStart(2,' ')}C`;
+          line2 = `V:${state.voltage.toFixed(2)}V I:${String(Math.round(state.current_mA)).padStart(3,' ')}mA`;
+        } else {
+          line1 = `RPM:${String(Math.round(state.rpm)).padStart(4,' ')}  HYBRID`;
+          line2 = `PWR:${state.power_W.toFixed(2)}W LED:${state.voltage >= 1.8 ? 'ON ' : 'OFF'}`;
+        }
+
+        ctx.font = '700 11.5px Consolas, "Courier New", monospace';
+        ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(255, 255, 255, 0.55)'; ctx.shadowBlur = 4;
+        ctx.fillText(line1, x + 23, y + 36);
+        ctx.fillText(line2, x + 23, y + 60);
+        ctx.shadowBlur = 0;
+
+        ctx.font = '700 8px Consolas, monospace';
+        ctx.fillStyle = '#bbf7d0'; ctx.textAlign = 'center';
+        ctx.fillText('16x2 I2C LCD (0x27)', x + 90, y + 90);
+      }
+
+      function drawBreadboardLED(ctx, x, y) {
+        drawRoundedRect(ctx, x, y + 46, 120, 86, 7);
+        ctx.fillStyle = '#e2e8f0'; ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 10; c++) ctx.fillRect(x + 12 + c * 10, y + 60 + r * 14, 3, 3);
+        }
+
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x + 24, y + 74); ctx.lineTo(x + 58, y + 74); ctx.stroke();
+        drawRoundedRect(ctx, x + 31, y + 69, 20, 10, 3);
+        ctx.fillStyle = '#d6b48a'; ctx.fill();
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(x + 35, y + 69, 2.5, 10);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(x + 40, y + 69, 2.5, 10);
+        ctx.fillStyle = '#78350f'; ctx.fillRect(x + 45, y + 69, 2.5, 10);
+
+        const ledX = x + 78, ledY = y + 36;
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(ledX - 5, ledY + 12); ctx.lineTo(ledX - 5, y + 74);
+        ctx.moveTo(ledX + 5, ledY + 12); ctx.lineTo(ledX + 5, y + 92);
+        ctx.stroke();
+
+        if (state.ledBrightness > 0.01) {
+          const b = state.ledBrightness;
+          const halo = ctx.createRadialGradient(ledX, ledY, 4, ledX, ledY, 22 + b * 44);
+          halo.addColorStop(0, `rgba(74, 222, 128, ${0.45 + b * 0.55})`);
+          halo.addColorStop(0.45, `rgba(16, 185, 129, ${0.22 + b * 0.4})`);
+          halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath(); ctx.arc(ledX, ledY, 22 + b * 44, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(ledX, ledY, 13, Math.PI, 0);
+        ctx.lineTo(ledX + 13, ledY + 12); ctx.lineTo(ledX - 13, ledY + 12);
+        ctx.closePath();
+        ctx.fillStyle = state.ledBrightness > 0.01
+          ? `rgb(${Math.round(lerp(30, 165, state.ledBrightness))}, ${Math.round(lerp(130, 255, state.ledBrightness))}, 120)`
+          : '#14532d';
+        ctx.fill();
+        ctx.strokeStyle = state.ledBrightness > 0.05 ? '#86efac' : '#22c55e';
+        ctx.lineWidth = 1.5; ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath(); ctx.ellipse(ledX - 4, ledY - 3, 3, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '700 9px Consolas, monospace'; ctx.textAlign = 'center';
+        ctx.fillText('GREEN LED (220Ω)', x + 60, y + 148);
+      }
+
+      /* =======================================================================
+         RIGHT PANEL: RPM GAUGE (0 - 1400 RPM) & 3 LIVE CHARTS
+         ======================================================================= */
+      function renderRPMGauge() {
+        const dpr = window.devicePixelRatio || 1;
+        const w = el.rpmGaugeCanvas.clientWidth;
+        const h = el.rpmGaugeCanvas.clientHeight;
+        if (w === 0 || h === 0) return;
+
+        if (el.rpmGaugeCanvas.width !== Math.floor(w * dpr) || el.rpmGaugeCanvas.height !== Math.floor(h * dpr)) {
+          el.rpmGaugeCanvas.width = Math.floor(w * dpr);
+          el.rpmGaugeCanvas.height = Math.floor(h * dpr);
+        }
+
+        const ctx = ctxGauge;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w / 2, cy = h * 0.72;
+        const radius = Math.min(w * 0.36, h * 0.58);
+        const startAng = Math.PI * 0.82, endAng = Math.PI * 2.18, sweep = endAng - startAng;
+        const maxRPM = 1400;
+        const frac = Math.max(0, Math.min(1, state.rpm / maxRPM));
+
+        ctx.beginPath(); ctx.arc(cx, cy, radius, startAng, endAng);
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.stroke();
+
+        if (frac > 0.005) {
+          const arcGrad = ctx.createLinearGradient(cx - radius, cy, cx + radius, cy);
+          arcGrad.addColorStop(0, '#22d3ee'); arcGrad.addColorStop(0.55, '#10b981');
+          arcGrad.addColorStop(0.85, '#f59e0b'); arcGrad.addColorStop(1, '#ef4444');
+          ctx.beginPath(); ctx.arc(cx, cy, radius, startAng, startAng + sweep * frac);
+          ctx.strokeStyle = arcGrad; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.stroke();
+        }
+
+        ctx.font = '600 9px Consolas, monospace';
+        ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (let v = 0; v <= maxRPM; v += 200) {
+          const a = startAng + (v / maxRPM) * sweep;
+          const isMajor = (v % 400 === 0);
+          ctx.strokeStyle = isMajor ? '#64748b' : '#334155';
+          ctx.lineWidth = isMajor ? 1.8 : 1;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * (radius - 9), cy + Math.sin(a) * (radius - 9));
+          ctx.lineTo(cx + Math.cos(a) * (radius - (isMajor ? 17 : 13)), cy + Math.sin(a) * (radius - (isMajor ? 17 : 13)));
+          ctx.stroke();
+          if (isMajor) ctx.fillText(String(v), cx + Math.cos(a) * (radius - 28), cy + Math.sin(a) * (radius - 28));
+        }
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAng + sweep * frac);
+        ctx.beginPath(); ctx.moveTo(-9, -2.5); ctx.lineTo(radius - 13, 0); ctx.lineTo(-9, 2.5); ctx.closePath();
+        ctx.fillStyle = '#f97316'; ctx.shadowColor = 'rgba(249, 115, 22, 0.7)'; ctx.shadowBlur = 7; ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fillStyle = '#f8fafc'; ctx.fill();
+
+        ctx.font = '800 20px Consolas, monospace'; ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+        ctx.fillText(Math.round(state.rpm).toLocaleString(), cx, cy + 23);
+        ctx.font = '700 9.5px Consolas, monospace'; ctx.fillStyle = '#22d3ee';
+        ctx.fillText('FLYWHEEL RPM', cx, cy + 37);
+        ctx.restore();
+      }
+
+      function renderScrollingChart(canvas, ctx, seriesList, yMaxLeft, yMaxRight) {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (w === 0 || h === 0) return;
+
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 32, padR = yMaxRight ? 34 : 10, padT = 7, padB = 10;
+        const pw = w - padL - padR, ph = h - padT - padB;
+
+        drawRoundedRect(ctx, padL, padT, pw, ph, 5);
+        ctx.fillStyle = '#0c1324'; ctx.fill();
+
+        const steps = 4;
+        ctx.font = '600 8.5px Consolas, monospace';
+        for (let i = 0; i <= steps; i++) {
+          const y = padT + (ph / steps) * i;
+          ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+
+          const valL = yMaxLeft * (1 - i / steps);
+          ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+          ctx.fillText(valL.toFixed(yMaxLeft >= 50 ? 0 : 1), padL - 4, y);
+
+          if (yMaxRight) {
+            const valR = yMaxRight * (1 - i / steps);
+            ctx.fillStyle = '#22d3ee'; ctx.textAlign = 'left';
+            ctx.fillText(valR.toFixed(0), padL + pw + 4, y);
+          }
+        }
+
+        for (const s of seriesList) {
+          const arr = s.data;
+          if (arr.length < 2) continue;
+          ctx.save();
+          ctx.beginPath();
+          for (let i = 0; i < arr.length; i++) {
+            const x = padL + (i / (MAX_HISTORY - 1)) * pw;
+            const y = padT + ph * (1 - Math.max(0, Math.min(1, arr[i] / s.yMax)));
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+
+          if (s.fill) {
+            const lastX = padL + ((arr.length - 1) / (MAX_HISTORY - 1)) * pw;
+            ctx.lineTo(lastX, padT + ph); ctx.lineTo(padL, padT + ph); ctx.closePath();
+            ctx.fillStyle = s.fill; ctx.fill();
+          }
+
+          const lastVal = arr[arr.length - 1];
+          const lx = padL + ((arr.length - 1) / (MAX_HISTORY - 1)) * pw;
+          const ly = padT + ph * (1 - Math.max(0, Math.min(1, lastVal / s.yMax)));
+          ctx.beginPath(); ctx.arc(lx, ly, 3, 0, Math.PI * 2); ctx.fillStyle = s.color; ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      /* =======================================================================
+         MAIN ANIMATION LOOP
+         ======================================================================= */
+      let lastFrameMs = 0;
+      function animate(nowMs) {
+        if (!lastFrameMs) lastFrameMs = nowMs;
+        const dtReal = (nowMs - lastFrameMs) / 1000.0;
+        lastFrameMs = nowMs;
+
+        stepPhysics(dtReal);
+        updateTelemetryDOM();
+        renderPrototype(nowMs);
+        renderRPMGauge();
+
+        renderScrollingChart(
+          el.tempChartCanvas, ctxTemp,
+          [
+            { data: state.history.t1, color: '#f97316', fill: 'rgba(249, 115, 22, 0.12)', yMax: 250 },
+            { data: state.history.t2, color: '#22d3ee', fill: 'rgba(34, 211, 238, 0.10)', yMax: 250 }
+          ],
+          250, null
+        );
+
+        renderScrollingChart(
+          el.powerChartCanvas, ctxPower,
+          [
+            { data: state.history.p, color: '#f59e0b', fill: 'rgba(245, 158, 11, 0.14)', yMax: 1.5 }
+          ],
+          1.5, null
+        );
+
+        renderScrollingChart(
+          el.viChartCanvas, ctxVI,
+          [
+            { data: state.history.v, color: '#10b981', fill: 'rgba(16, 185, 129, 0.10)', yMax: 6.0 },
+            { data: state.history.i, color: '#22d3ee', fill: 'rgba(34, 211, 238, 0.08)', yMax: 400 }
+          ],
+          6.0, 400
+        );
+
+        window.requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        initControls();
+        updateTelemetryDOM();
+        window.requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
